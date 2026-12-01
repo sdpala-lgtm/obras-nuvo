@@ -413,10 +413,65 @@ function vCliente(id){
    <div class="card"><h2>Estado de cuenta (${cur})</h2>${[['Honorarios pactados',pact],['Total cobrado',cob],['Saldo pendiente',pact-cob]].map(([l,v])=>`<div class="row" style="padding:7px 0"><span class="mut">${l}</span><b>${money(v,cur)}</b></div>`).join('')}<h3 style="margin:14px 0 6px">Proyectos vinculados (${pj.length})</h3>${pj.map(p=>`<div class="chip" data-a="open" data-c="proyectos" data-id="${p.id}">${esc(p.codigo)} ${esc(p.nombre)}</div>`).join('')}</div></div>`;
   if(tab==='proy')body=`<div class="grid g3">${pj.map(projCard).join('')||'<p class="mut">Sin proyectos vinculados.</p>'}</div>`;
   if(tab==='cobros')body=`<div class="card"><div class="row"><h2>Cobros, anticipos y certificaciones (${mv.length})</h2><button class="btn p" data-a="newmov" data-cli="${id}">Registrar nuevo cobro</button></div><table style="margin-top:10px">${mv.map(m=>`<tr class="cl" data-a="edit" data-c="movimientos" data-id="${m.id}"><td>${fd(m.fecha)}</td><td>${esc(m.concepto)}<br><small class="mut">${esc(m.comprobante||'')}</small></td><td>${pill(m.estado)}</td><td style="text-align:right"><b class="ok-t">+${money(m.importe,m.moneda)}</b></td><td>${m.estado!=='Finalizado'?`<button class="btn s" data-a="cobrar" data-id="${m.id}">Marcar cobrado</button>`:''}</td></tr>`).join('')||'<tr><td class="mut">Sin cobros.</td></tr>'}</table></div>`;
+  if(tab==='cq')body=cqBody(c);
   if(tab==='vd')body=`<div class="grid g2"><div class="card"><h2>Visitas (${vis.length})</h2>${vis.map(v=>`<div class="row" style="padding:7px 0" ><span>${esc(v.titulo)}<br><small class="mut">${fd(v.fecha)} ${v.hora||''}</small></span>${pill(v.estado)}</div>`).join('')||'<p class="mut">—</p>'}</div><div class="card"><h2>Documentos (${docs.length})</h2>${docs.map(d=>`<div class="row" style="padding:7px 0"><span>${esc(d.titulo)}<br><small class="mut">${esc(d.codigo||'')}</small></span>${pill(d.estado)}</div>`).join('')||'<p class="mut">—</p>'}</div></div>`;
   return `<div class="head"><button class="btn" data-a="back">← Volver al directorio de clientes</button><div class="row" style="gap:8px"><button class="btn p" data-a="newproj" data-cli="${id}">Nuevo proyecto con este cliente</button><button class="btn" data-a="newmov" data-cli="${id}">Registrar cobro</button><button class="btn" data-a="edit" data-c="clientes" data-id="${id}">Editar ficha</button><button class="btn d" data-a="del" data-c="clientes" data-id="${id}">Papelera</button></div></div>
   <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:flex-start;gap:16px"><div class="logo" style="width:56px;height:56px">${esc(initials(c.nombre))}</div><div><span class="pill">${esc(c.codigo)}</span> ${pill(c.estado)}<h1 style="font-size:24px">${esc(c.nombre)}</h1><small class="mut">${esc(c.tel||'')} · ${esc(c.email||'')} · ${esc(c.domicilio||'')}</small></div></div></div>
-  <div class="tabs">${[['ficha','Ficha de contacto y resumen'],['proy','Proyectos vinculados ('+pj.length+')'],['cobros','Cobros y saldo pendiente ('+mv.length+')'],['vd','Visitas y documentos ('+(vis.length+docs.length)+')']].map(([k,l])=>`<button class="tab ${tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>${body}`;
+  <div class="tabs">${[['ficha','Ficha de contacto y resumen'],['proy','Proyectos vinculados ('+pj.length+')'],['cobros','Cobros y saldo pendiente ('+mv.length+')'],['vd','Visitas y documentos ('+(vis.length+docs.length)+')'],['cq','Cuestionario'+(c.cq&&c.cq.estado?' · '+c.cq.estado:'')]].map(([k,l])=>`<button class="tab ${tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>${body}`;
+}
+
+
+/* ============ Cuestionario de entrevista (planilla compartida con el cliente) ============ */
+// Cada espacio usa su propio cuestionario y su propia planilla. DP se activa cuando se publique el suyo (Río Cuarto).
+const CQ_CFG={
+  nuvo:{marca:'Nuvó',url:'https://script.google.com/macros/s/AKfycbwJ5nmMMxD-eE2M_xbg0dJOU9knI2vkq1mIE11mmU4atC2gpBI5XJMNZMYRbClzQcN7uA/exec',base:'https://sdpala-lgtm.github.io/cuestionario-nuvo/',firma:'Saludos, Nuvó Constructores.'},
+  arq:null,ts:null
+};
+const CQ={cache:{},busy:{}};
+const cqCfg=()=>CQ_CFG[AW]||null;
+const cqKey=()=>{try{return localStorage.getItem('cq_k_'+AW)||''}catch(e){return ''}};
+const cqForget=()=>{try{localStorage.removeItem('cq_k_'+AW)}catch(e){}};
+const cqLink=(c,interno)=>cqCfg().base+(interno?'interno.html':'')+'?c='+encodeURIComponent(c.cq.token);
+const cqWa=t=>{const d=String(t||'').replace(/\D/g,'').replace(/^0+/,'');return d?(d.indexOf('54')===0?d:'549'+d):''};
+const cqNom=n=>{n=String(n||'').trim();const p=n.indexOf(',')>=0?n.split(',')[1]:n;const w=p.trim().split(/\s+/)[0]||'';return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()};
+const cqTxt=c=>'Hola '+cqNom(c.nombre)+', te paso la guía para nuestras reuniones: '+cqLink(c)+' \nCompletá lo que puedas y al final tocá Enviar. El resto lo vemos juntos. '+cqCfg().firma;
+async function cqGet(params){const u=cqCfg().url+'?'+new URLSearchParams(Object.assign({k:cqKey()},params));const r=await fetch(u,{redirect:'follow'});return r.json()}
+async function cqPost(body){const r=await fetch(cqCfg().url,{method:'POST',body:JSON.stringify(Object.assign({k:cqKey()},body)),redirect:'follow'});return r.json()}
+function cqBody(c){
+  const cfg=cqCfg();
+  if(!cfg)return `<div class="card"><h2>Cuestionario de entrevista</h2><p class="mut" style="margin-top:8px">El cuestionario de ${esc(AW==='arq'?'DP (Río Cuarto)':'este espacio')} todavía no está publicado. Cuando esté listo aparece acá, con su propia planilla privada.</p></div>`;
+  if(!cqKey())return `<div class="card"><h2>Cuestionario de entrevista · ${esc(cfg.marca)}</h2><p class="mut" style="margin:8px 0 12px">Para conectar la app con la planilla del cuestionario, ingresá la clave del panel. Se pide una sola vez en este equipo.</p><div class="row" style="justify-content:flex-start;gap:8px"><input id="cq_k" type="password" placeholder="Clave del panel" style="max-width:260px"><button class="btn p" data-a="cqkey">Conectar</button></div></div>`;
+  if(!c.cq||!c.cq.token)return `<div class="card"><h2>Cuestionario de entrevista · ${esc(cfg.marca)}</h2><p class="mut" style="margin:8px 0 12px">Este cliente todavía no tiene cuestionario. Al crearlo se genera su planilla: la completás en la reunión y le mandás el link para que complete lo que falta. Los dos trabajan sobre la misma planilla y se guarda sola.</p><div class="row" style="justify-content:flex-start;gap:8px"><button class="btn p" data-a="cqnew" data-id="${c.id}">Crear cuestionario</button><button class="btn" data-a="cqlinkold" data-id="${c.id}">Vincular con uno existente</button></div><div id="cq_old" style="margin-top:12px"></div></div>`;
+  const r=CQ.cache[c.id];
+  if(!r&&!CQ.busy[c.id])setTimeout(()=>cqLoad(c.id),0);
+  const tel=cqWa(c.tel);
+  const acts=`<div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-a="cqopen" data-id="${c.id}">Abrir guion de reunión</button>${tel?`<button class="btn" data-a="cqsend" data-v="WhatsApp" data-id="${c.id}">Enviar por WhatsApp</button>`:''}<button class="btn" data-a="cqsend" data-v="Correo" data-id="${c.id}">Enviar por correo</button><button class="btn" data-a="cqsend" data-v="Copiado" data-id="${c.id}">Copiar link</button><button class="btn" data-a="cqview" data-id="${c.id}">Ver como el cliente</button><button class="btn s" data-a="cqload" data-id="${c.id}">⟳ Actualizar</button></div>`;
+  let info='<p class="mut" style="margin-top:10px">Cargando…</p>',lista='';
+  if(r&&r.error)info=`<p class="mut" style="margin-top:10px">No se pudo traer el cuestionario: ${esc(r.error)}</p>`;
+  else if(r){
+    const env=r.envios||[];
+    info=`<div class="dl" style="margin-top:12px">${[['Estado',r.estado||'—'],['Avance',r.avance||'Sin empezar'],['Última carga',r.actualizado?(r.actualizado+(r.ultimoOrigen?' · '+(r.ultimoOrigen==='Cliente'?'el cliente':'en reunión'):'')):'—'],['Envíos',env.length?env.length+' · último '+env[env.length-1].fecha+' ('+env[env.length-1].canal+')':'Sin enviar'],['Última entrega del cliente',r.ultimaRespuesta||'—'],['Código en la planilla',r.id||'—']].map(([l,v])=>`<div><label>${l}</label><b>${esc(v)}</b></div>`).join('')}</div>`;
+    const g={};(r.filas||[]).forEach(f=>{const k=f.inst+' › '+f.tema;(g[k]=g[k]||[]).push(f)});
+    lista=Object.keys(g).length?`<div class="card" style="margin-top:14px"><h2>Respuestas cargadas</h2>${Object.keys(g).map(k=>`<h3 style="margin:14px 0 6px">${esc(k)}</h3><table>${g[k].map(f=>`<tr><td style="width:45%">${esc(f.pregunta)}</td><td><b>${esc(f.respuesta)}</b>${f.estado?` <span class="pill">${esc(f.estado)}${f.con?': '+esc(f.con):''}</span>`:''}</td></tr>`).join('')}</table>`).join('')}</div>`:`<p class="mut" style="margin-top:12px">Todavía no hay respuestas cargadas.</p>`;
+  }
+  return `<div class="card"><div class="row"><h2>Cuestionario de entrevista · ${esc(cfg.marca)}</h2>${r&&r.estado?pill(r.estado):''}</div>${info}${acts}</div>${lista}`;
+}
+async function cqLoad(id){
+  const c=byId('clientes',id);if(!c||!c.cq)return;CQ.busy[id]=1;
+  try{const j=await cqGet({accion:'resumen',t:c.cq.token});
+    if(j.ok){CQ.cache[id]=j;const n={token:c.cq.token,id:j.id,estado:j.estado||'',avance:j.avance||'',act:j.actualizado||''};
+      if(JSON.stringify(n)!==JSON.stringify(c.cq)){c.cq=n;persist()}}
+    else CQ.cache[id]={error:j.error==='clave'?'la clave no coincide (volvé a ingresarla)':(j.error||'error')};
+    if(j.error==='clave')cqForget();
+  }catch(e){CQ.cache[id]={error:'sin conexión'}}
+  CQ.busy[id]=0;if(U.sel===id&&U.sub.tab==='cq')render();
+}
+async function cqLinkTo(id,existing){
+  const c=byId('clientes',id);if(!c)return;toast('Creando cuestionario…');
+  try{const j=await cqPost({accion:'vincular',ext:c.codigo||c.id,id:existing||'',cliente:{nombre:c.nombre,tel:c.tel,mail:c.email,ubic:c.domicilio,tipo:''}});
+    if(!j.ok){if(j.error==='clave'){cqForget();toast('La clave no coincide, ingresala de nuevo');render()}else toast('No se pudo: '+(j.error||'error'));return}
+    c.cq={token:j.token,id:j.id,estado:'',avance:'',act:''};persist();delete CQ.cache[id];render();toast('Cuestionario listo ✔');
+  }catch(e){toast('Sin conexión con la planilla')}
 }
 
 /* ============ Proyectos ============ */
@@ -990,6 +1045,21 @@ const A={
  open:e=>{U.view='proyectos';U.sel=e.id;U.sub={mode:U.sub.mode};render();$('.content').scrollTop=0},
  opencli:e=>{U.view='clientes';U.sel=e.id;U.sub={};render()},
  tab:e=>{U.sub.tab=e.v;render()},
+ cqkey:()=>{const v=($('#cq_k')||{}).value||'';if(!v.trim())return;try{localStorage.setItem('cq_k_'+AW,v.trim())}catch(e){}CQ.cache={};render()},
+ cqnew:e=>cqLinkTo(e.id,''),
+ cqlinkold:async e=>{const box=$('#cq_old');box.innerHTML='<p class="mut">Buscando…</p>';
+   try{const j=await cqGet({accion:'clientes'});if(!j.ok&&j.error==='clave'){cqForget();toast('La clave no coincide, ingresala de nuevo');render();return}if(!j.ok){box.innerHTML='<p class="mut">'+(j.error==='clave'?'La clave no coincide.':'No se pudo traer la lista.')+'</p>';return}
+     box.innerHTML=j.clientes.length?'<table>'+j.clientes.map(x=>`<tr><td><b>${esc(x.nombre)}</b><br><small class="mut">${esc(x.id)} · ${esc(x.ubic||'')} · ${esc(x.estado||'')}</small></td><td style="text-align:right"><button class="btn s" data-a="cqpick" data-id="${e.id}" data-v="${esc(x.id)}">Vincular</button></td></tr>`).join('')+'</table>':'<p class="mut">No hay cuestionarios cargados.</p>'}
+   catch(x){box.innerHTML='<p class="mut">Sin conexión con la planilla.</p>'}},
+ cqpick:e=>cqLinkTo(e.id,e.v),
+ cqload:e=>{delete CQ.cache[e.id];render()},
+ cqopen:e=>{const c=byId('clientes',e.id);window.open(cqLink(c,true),'_blank')},
+ cqview:e=>{const c=byId('clientes',e.id);window.open(cqLink(c,false),'_blank')},
+ cqsend:async e=>{const c=byId('clientes',e.id),t=cqTxt(c),canal=e.v;
+   if(canal==='WhatsApp')window.open('https://wa.me/'+cqWa(c.tel)+'?text='+encodeURIComponent(t),'_blank');
+   else if(canal==='Correo')location.href='mailto:'+(c.email||'')+'?subject='+encodeURIComponent('Guía para nuestras reuniones')+'&body='+encodeURIComponent(t);
+   else{try{await navigator.clipboard.writeText(cqLink(c))}catch(x){}toast('Link copiado')}
+   try{const j=await cqPost({accion:'envio',id:c.cq.id,canal:canal,link:cqLink(c)});if(j.ok){delete CQ.cache[c.id];if(U.sub.tab==='cq')render()}}catch(x){}},
  mode:e=>{U.sub.mode=e.v;render()},gtog:e=>{const c=gSel(),i=c.indexOf(e.v);if(i>=0)c.splice(i,1);else c.push(e.v);U.gs=c;render()},gall:()=>{U.gs=gData().P.map(p=>p.id);render()},gact:()=>{U.gs=null;render()},gnone:()=>{U.gs=[];render()},gz:e=>{U.gz=e.v;render()},gnuvo:()=>{U.gnuvo=U.gnuvo===false;U.gs=null;render()},gext:()=>toast('Es una obra de Nuvó: se edita desde el espacio Nuvó (acá es solo lectura)'),gproj:e=>{U.gs=[e.id];U.sel=null;go('cronograma')},
  gscale:e=>{U.gantt=e.v;render()},
  tfilter:e=>{U.sub.f=e.v;render()},
