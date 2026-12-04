@@ -425,10 +425,10 @@ function vCliente(id){
 // Cada espacio usa su propio cuestionario y su propia planilla. DP se activa cuando se publique el suyo (Río Cuarto).
 const CQ_CFG={
   nuvo:{marca:'Nuvó',url:'https://script.google.com/macros/s/AKfycbwJ5nmMMxD-eE2M_xbg0dJOU9knI2vkq1mIE11mmU4atC2gpBI5XJMNZMYRbClzQcN7uA/exec',base:'https://sdpala-lgtm.github.io/cuestionario-nuvo/',firma:'Saludos, Nuvó Constructores.'},
-  arq:null,ts:null
+  arq:{marca:'Diego Paladino',url:'',base:'https://sdpala-lgtm.github.io/cuestionario-nuvo/dp/',firma:'Saludos, Diego Paladino.'},ts:null
 };
 const CQ={cache:{},busy:{}};
-const cqCfg=()=>CQ_CFG[AW]||null;
+const cqCfg=()=>{const c=CQ_CFG[AW];return c&&c.url?c:null};
 const cqKey=()=>{try{return localStorage.getItem('cq_k_'+AW)||''}catch(e){return ''}};
 const cqForget=()=>{try{localStorage.removeItem('cq_k_'+AW)}catch(e){}};
 const cqLink=(c,interno)=>cqCfg().base+(interno?'interno.html':'')+'?c='+encodeURIComponent(c.cq.token);
