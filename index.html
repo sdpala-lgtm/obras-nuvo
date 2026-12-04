@@ -661,6 +661,7 @@ function openSettings(){
   <h3 style="margin:18px 0 8px">5. Datos</h3><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class="btn" data-a="backup">⭳ Exportar copia (JSON)</button><button class="btn" data-a="restorebk">⭱ Restaurar copia</button><button class="btn" data-a="publish">☁ Guardar versión en la nube</button><button class="btn d" data-a="wipe">Vaciar datos de ejemplo</button></div>
   <p class="sm mut">Los cambios se guardan automáticamente en este navegador. “Guardar versión en la nube” los incorpora a la página publicada para verlos desde otros dispositivos.</p>
   ${STANDALONE?`<h3 style="margin:18px 0 8px">6. Sincronización con Google Sheet</h3><div class="f"><div class="full"><label>Dirección del script (termina en /exec)</label><input id="sy_url" value="${esc(SYN.cfg.url||'')}"></div><div class="full"><label>Clave</label><input id="sy_tok" type="password" value="${esc(SYN.cfg.token||'')}"></div></div><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-a="syncsave">☁ Guardar y sincronizar ahora</button></div><p class="sm mut">Sincroniza solo Nuvó (el espacio Arq. Paladino se respalda cifrado). Dirección y clave quedan guardadas solo en este dispositivo.</p>`:''}
+  ${STANDALONE?`<h3 style="margin:18px 0 8px">7. Buzón de comprobantes (Drive) · ${AW==='nuvo'?'Nuvó':esc(PRIV[AW].n)}</h3><div class="f"><div class="full"><label>Dirección del buzón (termina en /exec)</label><input id="bz_url" value="${esc(bzCfg(AW).url||'')}"></div><div class="full"><label>Clave</label><input id="bz_tok" type="password" value="${esc(bzCfg(AW).token||'')}"></div></div><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-a="bzsave">☁ Guardar buzón</button></div><p class="sm mut">Cada espacio tiene su propio buzón: lo que cargues en ${AW==='nuvo'?'Nuvó va a la carpeta compartida':'este espacio va solo a tu Drive'}. Se guarda solo en este dispositivo.</p>`:''}
   <div class="acts"><button class="btn" data-a="close">Cerrar</button><button class="btn p" data-a="savesettings">Guardar ajustes</button></div>`,1);
 }
 const lines=id=>$('#'+id).value.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -1164,6 +1165,7 @@ function finCuentaHTML(p){
 }
 
 /* --- Carga rápida de caja (botón +) --- */
+const QSUBS=[['Cobro','Ingreso','Cobro de cliente'],['Compra de materiales','Gasto','Compra de materiales'],['Pago a proveedor','Gasto','Pago a proveedor'],['Otro gasto','Gasto','Otro gasto']];
 function openQuick(o){
   o=o||{};
   const pj=live('proyectos').slice().sort((a,b)=>(a.estado==='Finalizado')-(b.estado==='Finalizado'));
@@ -1171,14 +1173,15 @@ function openQuick(o){
   let pid=o.proyectoId||((U.view==='proyectos'&&U.sel)||'');
   try{if(!pid)pid=localStorage.getItem('qc_obra')||''}catch(e){}
   if(!pj.some(p=>p.id===pid))pid=pj[0].id;
-  const tipo=o.tipo==='Gasto'?'Gasto':'Ingreso';
-  window.__qc={tipo,touched:!!o.concepto,file:null};
+  const sub=QSUBS.some(x=>x[0]===o.sub)?o.sub:(o.tipo==='Gasto'?'Compra de materiales':'Cobro'),tipo=QSUBS.find(x=>x[0]===sub)[1];
+  window.__qc={tipo,sub,touched:!!o.concepto,file:null};
   modal(`<h2>Cargar movimiento</h2>
-  <div class="row" style="gap:8px;margin-bottom:12px"><button class="btn qt ${tipo==='Ingreso'?'p':''}" data-a="qctipo" data-v="Ingreso" style="flex:1;padding:12px">Cobro de cliente</button><button class="btn qt ${tipo==='Gasto'?'p':''}" data-a="qctipo" data-v="Gasto" style="flex:1;padding:12px">Gasto</button></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">${QSUBS.map(x=>`<button class="btn qt ${x[0]===sub?'p':''}" data-a="qctipo" data-v="${x[0]}" style="padding:12px">${x[2]}</button>`).join('')}</div>
   <div class="f"><div class="full"><label>Obra</label><select id="qc_obra">${pj.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select></div>
   <div><label>Importe</label><input id="qc_imp" type="number" inputmode="decimal" step="any" value="${o.importe||''}" style="font-size:20px"></div>
   <div><label>Moneda</label><select id="qc_mon"></select></div>
   <div class="full" id="qc_clw"><label>Aplica a</label><select id="qc_cl"><option ${o.clase!=='Adicional'?'selected':''}>Presupuesto</option><option ${o.clase==='Adicional'?'selected':''}>Adicional</option></select></div>
+  <div class="full" id="qc_prw"><label>Proveedor</label><input id="qc_prv" list="qc_prl" autocomplete="off"><datalist id="qc_prl">${live('proveedores').map(r=>`<option value="${esc(r.nombre)}">`).join('')}</datalist></div>
   <div class="full"><label>Concepto</label><input id="qc_con" value="${esc(o.concepto||'')}"></div>
   <div><label>Fecha</label><input id="qc_fec" type="date" value="${today()}"></div>
   <div><label>Comprobante (nº de operación)</label><input id="qc_cmp"></div>
@@ -1194,9 +1197,10 @@ function qcSync(resetMon){
   if(resetMon||!mo.options.length){const want=(p&&p.moneda)||S().principal;mo.innerHTML=S().monedas.map(m=>`<option ${m===want?'selected':''}>${m}</option>`).join('')}
   const ing=q.tipo==='Ingreso';
   $('#qc_clw').style.display=ing?'':'none';
+  $('#qc_prw').style.display=(q.sub==='Compra de materiales'||q.sub==='Pago a proveedor')?'':'none';
   if(!q.touched){
     const n=p?live('movimientos').filter(m=>m.proyectoId===p.id&&m.tipo==='Ingreso').length+1:1;
-    $('#qc_con').value=ing?'Pago N°'+n+' — Pago a cuenta del '+($('#qc_cl').value==='Adicional'?'adicional':'presupuesto'):'Gasto de obra';
+    $('#qc_con').value=ing?'Pago N°'+n+' — Pago a cuenta del '+($('#qc_cl').value==='Adicional'?'adicional':'presupuesto'):q.sub;
   }
 }
 function qcSave(){
@@ -1204,7 +1208,9 @@ function qcSave(){
   if(!p){toast('Elegí una obra');return}
   if(!(imp>0)){toast('Cargá un importe mayor a cero');return}
   const ing=q.tipo==='Ingreso',ad=$('#qc_cl').value==='Adicional';
-  const rec={id:uid(),concepto:$('#qc_con').value.trim()||(ing?'Pago a cuenta':'Gasto de obra'),tipo:q.tipo,fecha:$('#qc_fec').value||today(),proyectoId:pid,clienteId:ing?(p.clienteId||''):'',categoria:ing?(ad?'Pago de adicional':'Pago del cliente'):'Gasto de obra',comprobante:$('#qc_cmp').value.trim(),link:$('#qc_lnk').value.trim(),importe:imp,moneda:$('#qc_mon').value,estado:'Finalizado'};
+  const prv=(($('#qc_prv')||{}).value||'').trim();
+  const rec={id:uid(),concepto:($('#qc_con').value.trim()||(ing?'Pago a cuenta':q.sub))+(!ing&&prv?' · '+prv:''),tipo:q.tipo,fecha:$('#qc_fec').value||today(),proyectoId:pid,clienteId:ing?(p.clienteId||''):'',categoria:ing?(ad?'Pago de adicional':'Pago del cliente'):q.sub,comprobante:$('#qc_cmp').value.trim(),link:$('#qc_lnk').value.trim(),importe:imp,moneda:$('#qc_mon').value,estado:'Finalizado'};
+  if(prv&&!ing)rec.proveedor=prv;
   D.movimientos.push(rec);
   qcQueue(rec,p);
   try{localStorage.setItem('qc_obra',pid)}catch(e){}
@@ -1323,7 +1329,7 @@ Object.assign(A,{
   mx:e=>{closeModal();const f=A[e.t];if(f)f(e)},
   vista:()=>{const n=VM()==='nueva'?'clasica':'nueva';try{localStorage.setItem('ui_vista',n)}catch(e){}render();toast('Vista '+(n==='nueva'?'nueva':'clásica'))},
   qcaja:e=>openQuick({tipo:e.t,proyectoId:e.p}),
-  qctipo:e=>{if(!window.__qc)return;window.__qc.tipo=e.v;document.querySelectorAll('.qt').forEach(b=>b.classList.toggle('p',b.dataset.v===e.v));qcSync(false)},
+  qctipo:e=>{if(!window.__qc)return;const x=QSUBS.find(y=>y[0]===e.v);if(!x)return;window.__qc.sub=x[0];window.__qc.tipo=x[1];document.querySelectorAll('.qt').forEach(b=>b.classList.toggle('p',b.dataset.v===e.v));qcSync(false)},
   qcsave:qcSave,
   presnew:e=>openForm('presupuestos',null,{proyectoId:e.p}),
   repcli:e=>{const p=byId('proyectos',e.id);if(!p)return;modal(`<h2>Estado de cuenta para el cliente</h2><p class="sm mut">Vista previa de una página. Tocá “Imprimir o guardar PDF” y elegí “Guardar como PDF”.</p>${repCliHTML(p)}<div class="acts"><button class="btn" data-a="close">Cerrar</button><button class="btn p" data-a="printrep">Imprimir o guardar PDF</button></div>`,1)},
@@ -1402,24 +1408,32 @@ document.addEventListener('change',ev=>{if(ev.target&&ev.target.id==='qc_file'&&
 document.addEventListener('dragover',ev=>{if($('#qc_zone'))ev.preventDefault()});
 document.addEventListener('drop',ev=>{if($('#qc_zone')&&ev.dataTransfer&&ev.dataTransfer.files[0]){ev.preventDefault();qcAttach(ev.dataTransfer.files[0])}});
 
-/* subida a Drive mediante el script de sincronización */
+/* subida a Drive: cada espacio (Nuvó, DP, TS) usa su propio buzón; DP y TS nunca usan el de Nuvó */
+const bzCfg=w=>{try{return JSON.parse(localStorage.getItem('bz_cfg_'+w)||'{}')}catch(e){return {}}};
+const bzOk=w=>{const b=bzCfg(w);return !!(b.url&&b.token)||(w==='nuvo'&&!!(SYN.cfg&&SYN.cfg.url&&SYN.cfg.token))};
 async function qcUpload(job){
-  const c=SYN.cfg;if(!c||!c.url||!c.token||!navigator.onLine)return false;
+  if(!navigator.onLine)return false;
+  const w=job.ws==='nuvo'?W.nuvo:(job.ws===AW?D:null);
+  if(!w)return false;
+  const bz=bzCfg(job.ws);let url,body;
   try{
     const data=await toB64(job.blob);
-    const r=await fetch(c.url,{method:'POST',body:JSON.stringify({token:c.token,upload:{obra:job.obra,name:job.name,mime:job.mime,data}}),redirect:'follow'});
+    if(bz.url&&bz.token){url=bz.url;body={token:bz.token,space:job.ws,upload:Object.assign({},job.meta||{},{obra:job.obra,name:job.name,mime:job.mime,data})}}
+    else if(job.ws==='nuvo'&&SYN.cfg&&SYN.cfg.url&&SYN.cfg.token){url=SYN.cfg.url;body={token:SYN.cfg.token,upload:{obra:job.obra,name:job.name,mime:job.mime,data}}}
+    else return false;
+    const r=await fetch(url,{method:'POST',body:JSON.stringify(body),redirect:'follow'});
     const res=await r.json();
     if(!res||!res.ok||!res.url)return false;
-    const w=W[job.ws];const m=w&&w.movimientos&&w.movimientos.find(x=>x.id===job.movId);
+    const m=w.movimientos&&w.movimientos.find(x=>x.id===job.movId);
     if(m){m.link=res.url;m.adjuntoEstado='Subido';m.upd=Date.now()}
-    if(w){w.savedAt=Date.now();if(w===D)persist();else{}}
+    w.savedAt=Date.now();if(w===D)persist();else await flush();
     await jobDel(job.id);if(w===D)render();return true;
   }catch(e){return false}
 }
 let QCBUSY=false;
 async function qcPending(){
   if(QCBUSY)return;QCBUSY=true;
-  try{for(const j of await jobAll()){if(!(await qcUpload(j)))break}}catch(e){}finally{QCBUSY=false}
+  try{for(const j of await jobAll()){await qcUpload(j)}}catch(e){}finally{QCBUSY=false}
 }
 window.addEventListener('online',()=>setTimeout(qcPending,1500));
 setInterval(qcPending,90000);setTimeout(qcPending,6000);
@@ -1428,13 +1442,17 @@ setInterval(qcPending,90000);setTimeout(qcPending,6000);
 async function qcQueue(rec,p){
   const f=window.__qc&&window.__qc.file;if(!f)return;
   const ext=/pdf/.test(f.mime)?'pdf':'jpg';
-  const nm=(rec.fecha+'_'+(rec.tipo==='Ingreso'?'Cobro':'Gasto')+'_'+Math.round(rec.importe)+(rec.comprobante?'_'+rec.comprobante:'')+'.'+ext).replace(/[^\w.\-]+/g,'-');
-  const job={id:uid(),movId:rec.id,ws:AW,obra:p.nombre,name:nm,mime:f.mime,blob:f.blob};
+  const sub=window.__qc.sub||(rec.tipo==='Ingreso'?'Cobro':'Gasto'),short=sub==='Compra de materiales'?'Compra':sub==='Pago a proveedor'?'Pago':sub==='Otro gasto'?'Gasto':'Cobro';
+  const slug=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28);
+  const fname=[rec.fecha,short,slug(p.nombre),slug(rec.concepto.split(' · ')[0]),Math.round(rec.importe)].filter(Boolean).join('_')+'.'+ext;
+  const fid=((/folders\/([\w-]{15,})/.exec(p.drive||'')||/^([\w-]{20,})$/.exec((p.drive||'').trim())||[])[1])||'';
+  const meta={tipo:sub,cliente:p.clienteId?nm('clientes',p.clienteId):'',concepto:rec.concepto,proveedor:rec.proveedor||'',fecha:rec.fecha,importe:rec.importe,moneda:rec.moneda,folderId:fid};
+  const job={id:uid(),movId:rec.id,ws:AW,obra:p.nombre,name:fname,mime:f.mime,blob:f.blob,meta};
   rec.adjuntoEstado='Pendiente';
   try{await jobPut(job)}catch(e){toast('No pude guardar el comprobante en el dispositivo');return}
-  setTimeout(async()=>{const ok=await qcUpload(job);if(ok)toast('Comprobante subido a Drive ✔');else if(navigator.onLine&&!(SYN.cfg&&SYN.cfg.url))toast('Comprobante guardado; falta cargar la sincronización para subirlo a Drive');else toast('Comprobante guardado; se sube a Drive cuando haya conexión')},300);
+  setTimeout(async()=>{const ok=await qcUpload(job);if(ok)toast('Comprobante subido a Drive ✔');else if(navigator.onLine&&!bzOk(AW))toast('Comprobante guardado; falta cargar el buzón de comprobantes (Ajustes) para subirlo a Drive');else toast('Comprobante guardado; se sube a Drive cuando haya conexión')},300);
 }
-Object.assign(A,{qcrm:()=>{if(window.__qc)window.__qc.file=null;const a=$('#qc_prev'),b=$('#qc_ocr');if(a)a.innerHTML='';if(b)b.textContent=''}});
+Object.assign(A,{bzsave:()=>{const c={url:($('#bz_url')||{}).value.trim(),token:($('#bz_tok')||{}).value.trim()};try{localStorage.setItem('bz_cfg_'+AW,JSON.stringify(c))}catch(e){}toast(c.url&&c.token?'Buzón guardado ✔':'Buzón borrado');setTimeout(qcPending,500)},qcrm:()=>{if(window.__qc)window.__qc.file=null;const a=$('#qc_prev'),b=$('#qc_ocr');if(a)a.innerHTML='';if(b)b.textContent=''}});
 
 document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
