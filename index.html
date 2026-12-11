@@ -206,7 +206,7 @@ const PRIV={arq:{n:'DP',d:'Espacio privado de Diego Paladino (DP) para tus obras
 let GT='arq';
 function privGate(w,msg){
   if(w)GT=w;const P=PRIV[GT],nuevo=!W[GT];
-  modal(`<h2>🔒 ${P.n}</h2><p class="sm mut">${nuevo?P.d+' <b>Si la olvidás, no se pueden recuperar.</b>':P.e}</p>${msg?`<p style="color:#b3261e" class="sm">${msg}</p>`:''}<div class="fg"><label>Contraseña</label><input type="password" id="pw1" autocomplete="off"></div>${nuevo?'<div class="fg"><label>Repetir contraseña</label><input type="password" id="pw2" autocomplete="off"></div>':''}<div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="arqgo">${nuevo?'Crear y entrar':'Entrar'}</button></div>`);
+  modal(`<h2>🔒 ${P.n}</h2><p class="sm mut">${nuevo?P.d+' <b>Si la olvidás, no se pueden recuperar.</b>':P.e}</p>${msg?`<p style="color:#b3261e" class="sm">${msg}</p>`:''}<div class="fg"><label>Contraseña</label><input type="password" id="pw1" autocomplete="off"></div>${nuevo?'<div class="fg"><label>Repetir contraseña</label><input type="password" id="pw2" autocomplete="off"></div>':''}${nuevo?'':'<p class="sm" style="margin:4px 0 0"><button type="button" data-a="pwforgot" style="background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit">¿Olvidaste la contraseña?</button></p>'}<div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="arqgo">${nuevo?'Crear y entrar':'Entrar'}</button></div>`);
   setTimeout(()=>{const i=$('#pw1');if(i)i.focus()},50);
 }
 async function arqGo(){
@@ -226,6 +226,39 @@ async function arqGo(){
     resetUI();closeModal();render();
   }catch(e){CK=null;if(!W[w]){privGate(w,'No se pudo crear (el navegador no permite cifrado en esta vista).');}else privGate(w,'Contraseña incorrecta.')}
 }
+/* --- Recuperación / restablecimiento de contraseña de espacios privados --- */
+function pwForgot(){const P=PRIV[GT];
+  modal(`<h2>🔑 Contraseña de ${P.n}</h2><p class="sm mut">Los datos de ${P.n} están cifrados con tu contraseña en este dispositivo: no existe una clave maestra. Tenés dos caminos:</p>
+  <h3 style="margin:12px 0 6px">1. Recuperarla probando variantes</h3><p class="sm mut">Escribí las contraseñas que creés haber usado, una por línea (por ejemplo las que tenés guardadas en Chrome). La app prueba cada una con variantes de mayúsculas, números y signos al final. Todo ocurre en este dispositivo, no se envía nada.</p>
+  <textarea class="n" id="pwc" style="min-height:90px" autocomplete="off" spellcheck="false" placeholder="una contraseña por línea"></textarea><p class="sm" id="pwst" style="min-height:1.2em"></p>
+  <div class="acts" style="justify-content:flex-start"><button class="btn p" data-a="pwtry">Probar variantes</button></div>
+  <h3 style="margin:14px 0 6px">2. Restablecer ${P.n} con una contraseña nueva</h3><p class="sm mut">Primero se descarga una copia cifrada de lo que hay hoy (por si después aparece la contraseña) y luego ${P.n} queda vacío para crear una contraseña nueva. Nuvó y el otro espacio no se tocan.</p>
+  <div class="acts" style="justify-content:flex-start"><button class="btn" data-a="pwreset1">Restablecer ${P.n}…</button></div>
+  <div class="acts"><button class="btn" data-a="close">Cerrar</button></div>`,1)}
+function pwVariants(bases){const out=new Set(),suf=['','1','12','123','1234','12345','!','.','*','#','@','_','-','$','?','0','01','2024','2025','2026','79','1979','!!','1!','123!','.1'];
+  for(let b of bases){for(const x of [b,b.trim()]){if(!x)continue;
+    const cs=new Set([x,x.toLowerCase(),x.toUpperCase(),x.charAt(0).toUpperCase()+x.slice(1),x.charAt(0).toLowerCase()+x.slice(1),x.charAt(0).toUpperCase()+x.slice(1).toLowerCase()]);
+    const nd=x.replace(/[^A-Za-zÀ-ÿ]+$/,'');if(nd&&nd!==x){cs.add(nd);cs.add(nd.toLowerCase());cs.add(nd.charAt(0).toUpperCase()+nd.slice(1))}
+    for(const c of cs)for(const t of suf){out.add(c+t);out.add(t+c)}
+    out.add(x+' ');out.add(' '+x)}}
+  if(bases.length>1)for(const a of bases)for(const b of bases)if(a&&b){out.add(a.trim()+b.trim())}
+  return [...out].filter(v=>v.length>=8)}
+let PWRUN=false;
+async function pwTry(){if(PWRUN)return;const w=GT,blob=W[w],st=$('#pwst');if(!blob){toast('No hay datos cifrados en este dispositivo');return}
+  const bases=(($('#pwc')||{}).value||'').split('\n').map(x=>x.replace(/\r/g,'')).filter(x=>x.trim());if(!bases.length){toast('Escribí al menos una contraseña');return}
+  const L=pwVariants(bases);PWRUN=true;const t0=Date.now();
+  try{for(let i=0;i<L.length;i++){if(!$('#pwst'))return;
+      if(i%5===0)st.textContent=`Probando ${i+1} de ${L.length}…`;
+      try{const r=await decBlob(blob,L[i]);CK=r.ck;D=r.data;AW=w;resetUI();closeModal();render();
+        modal(`<h2>✔ Contraseña encontrada</h2><p class="sm mut">Era una de las variantes probadas. Para no volver a perderla, creá ahora una contraseña nueva y guardala en Chrome o anotala.</p><div class="acts"><button class="btn" data-a="close">Después</button><button class="btn p" data-a="chpw">Crear contraseña nueva</button></div>`);return}catch(e){}}
+    st.textContent=`Ninguna coincidió (${L.length} variantes probadas en ${Math.round((Date.now()-t0)/1000)} s). Agregá otras posibles o usá la opción 2.`}
+  finally{PWRUN=false}}
+function pwReset1(){const w=GT,P=PRIV[w],blob=W[w];if(!blob)return;
+  const f=new Date().toISOString().slice(0,10);save(`copia-cifrada-${P.n}-${f}.json`,JSON.stringify({espacio:w,copiaCifrada:blob},null,1),'application/json');
+  modal(`<h2>⚠ Restablecer ${P.n}</h2><p class="sm">Se descargó la copia cifrada (<b>copia-cifrada-${P.n}-${f}.json</b>). Guardala: si después recordás la contraseña, con ese archivo se pueden recuperar los datos.</p><p class="sm">Al confirmar, ${P.n} queda <b>vacío en este dispositivo</b> y vas a crear una contraseña nueva. Para confirmar escribí <b>RESTABLECER</b>:</p><div class="fg"><input id="pwok" autocomplete="off"></div><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="pwreset2">Restablecer y crear contraseña</button></div>`)}
+async function pwReset2(){const w=GT;if((($('#pwok')||{}).value||'').trim().toUpperCase()!=='RESTABLECER'){toast('Escribí RESTABLECER para confirmar');return}
+  try{if(AW==='nuvo')W.nuvo=D;delete W[w];localStorage.setItem(KEY,JSON.stringify(W))}catch(e){toast('No se pudo restablecer');return}
+  privGate(w,'')}
 async function lockArq(){const n=PRIV[AW].n;clearTimeout(saveT);await flush();AW='nuvo';CK=null;D=W.nuvo;resetUI();render();toast(n+' bloqueado 🔒')}
 function changePw(){modal(`<h2>Cambiar contraseña</h2><div class="fg"><label>Nueva contraseña</label><input type="password" id="np1"></div><div class="fg"><label>Repetir</label><input type="password" id="np2"></div><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="dochpw">Cambiar</button></div>`)}
 async function doChangePw(){
@@ -1093,7 +1126,7 @@ const A={
  backup:()=>save('backup-estudio.json',JSON.stringify(D,null,1),'application/json'),
  restorebk:()=>modal(`<h2>Restaurar copia</h2><p class="sm mut">Pegá el contenido de un archivo de copia (JSON). Reemplaza los datos actuales.</p><textarea class="n" id="rb" style="min-height:200px"></textarea><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="dorestore">Restaurar</button></div>`),
  dorestore:()=>{try{const o=JSON.parse($('#rb').value);if(!o.settings)throw 0;D=o;persist();closeModal();toast('Copia restaurada ✔');render()}catch(e){toast('El contenido no es una copia válida')}},
- rall:e=>{U.sub.rall=!U.sub.rall;render()},repcopy:()=>{const x=repText(repData());modal(`<h2>Reporte</h2><textarea class="n" id="cp" style="min-height:360px">${esc(x)}</textarea><div class="acts"><button class="btn" data-a="close">Cerrar</button><button class="btn p" data-a="copy">Copiar</button></div>`)},repdl:()=>save('reporte-obras-'+today()+'.txt',repText(repData()),'text/plain'), prask:presAsk,prset:e=>presSet(e.v),prsetx:()=>presSet(($('#pr_n')||{}).value),syncnow:()=>syncNow(true),syncsave:()=>{SYN.cfg={url:$('#sy_url').value.trim(),token:$('#sy_tok').value.trim()};saveSyn();closeModal();render();syncNow(true)}, publish:publishCloud,ws:e=>switchWS(e.w),arqgo:arqGo,lock:lockArq,chpw:changePw,dochpw:doChangePw,
+ rall:e=>{U.sub.rall=!U.sub.rall;render()},repcopy:()=>{const x=repText(repData());modal(`<h2>Reporte</h2><textarea class="n" id="cp" style="min-height:360px">${esc(x)}</textarea><div class="acts"><button class="btn" data-a="close">Cerrar</button><button class="btn p" data-a="copy">Copiar</button></div>`)},repdl:()=>save('reporte-obras-'+today()+'.txt',repText(repData()),'text/plain'), prask:presAsk,prset:e=>presSet(e.v),prsetx:()=>presSet(($('#pr_n')||{}).value),syncnow:()=>syncNow(true),syncsave:()=>{SYN.cfg={url:$('#sy_url').value.trim(),token:$('#sy_tok').value.trim()};saveSyn();closeModal();render();syncNow(true)}, publish:publishCloud,ws:e=>switchWS(e.w),arqgo:arqGo,lock:lockArq,chpw:changePw,dochpw:doChangePw,pwforgot:e=>{pwForgot()},pwtry:pwTry,pwreset1:pwReset1,pwreset2:pwReset2,
  wipe:()=>modal(`<h2>¿Vaciar datos de ejemplo?</h2><p>Se borran solo los registros de ejemplo. Tus obras reales (como La Botera), los ajustes y el equipo se conservan.</p><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn d" data-a="dowipe">Vaciar todo</button></div>`),
  dowipe:()=>{['clientes','proyectos','tareas','visitas','proveedores','compras','documentos','movimientos'].forEach(c=>D[c]=D[c].filter(x=>!x.ej));D.notas='';persist();closeModal();toast('Datos vaciados');render()}
 };
