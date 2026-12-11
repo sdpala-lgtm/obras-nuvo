@@ -206,7 +206,7 @@ const PRIV={arq:{n:'DP',d:'Espacio privado de Diego Paladino (DP) para tus obras
 let GT='arq';
 function privGate(w,msg){
   if(w)GT=w;const P=PRIV[GT],nuevo=!W[GT];
-  modal(`<h2>🔒 ${P.n}</h2><p class="sm mut">${nuevo?P.d+' <b>Si la olvidás, no se pueden recuperar.</b>':P.e}</p>${msg?`<p style="color:#b3261e" class="sm">${msg}</p>`:''}<div class="fg"><label>Contraseña</label><input type="password" id="pw1" autocomplete="off"></div>${nuevo?'<div class="fg"><label>Repetir contraseña</label><input type="password" id="pw2" autocomplete="off"></div>':''}${nuevo?'':'<p class="sm" style="margin:4px 0 0"><button type="button" data-a="pwforgot" style="background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit">¿Olvidaste la contraseña?</button></p>'}<div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="arqgo">${nuevo?'Crear y entrar':'Entrar'}</button></div>`);
+  modal(`<h2>🔒 ${P.n}</h2><p class="sm mut">${nuevo?P.d+' <b>Si la olvidás, no se pueden recuperar.</b>':P.e}</p>${msg?`<p style="color:#b3261e" class="sm">${msg}</p>`:''}<form onsubmit="return false"><input type="text" name="username" autocomplete="username" value="${P.n}" style="display:none"><div class="fg"><label>Contraseña</label><input type="password" id="pw1" name="password" autocomplete="${nuevo?'new-password':'current-password'}"></div>${nuevo?'<div class="fg"><label>Repetir contraseña</label><input type="password" id="pw2" autocomplete="new-password"></div>':''}</form>${nuevo?'':'<p class="sm" style="margin:4px 0 0"><button type="button" data-a="pwforgot" style="background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit">¿Olvidaste la contraseña?</button></p>'}<div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="arqgo">${nuevo?'Crear y entrar':'Entrar'}</button></div>`);
   setTimeout(()=>{const i=$('#pw1');if(i)i.focus()},50);
 }
 async function arqGo(){
@@ -263,7 +263,7 @@ async function pwArch2(){const w=GT,P=PRIV[w],blob=W[w];if((($('#pwok')||{}).val
   try{if(AW==='nuvo')W.nuvo=D;delete W[w];localStorage.setItem(KEY,JSON.stringify(W))}catch(e){}
   privGate(w,'')}
 async function lockArq(){const n=PRIV[AW].n;clearTimeout(saveT);await flush();AW='nuvo';CK=null;D=W.nuvo;resetUI();render();toast(n+' bloqueado 🔒')}
-function changePw(){modal(`<h2>Cambiar contraseña</h2><div class="fg"><label>Nueva contraseña</label><input type="password" id="np1"></div><div class="fg"><label>Repetir</label><input type="password" id="np2"></div><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="dochpw">Cambiar</button></div>`)}
+function changePw(){modal(`<h2>Cambiar contraseña</h2><div class="fg"><label>Nueva contraseña</label><input type="password" id="np1" autocomplete="new-password"></div><div class="fg"><label>Repetir</label><input type="password" id="np2" autocomplete="new-password"></div><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="dochpw">Cambiar</button></div>`)}
 async function doChangePw(){
   const a=$('#np1').value,b=$('#np2').value;if(a.length<8){toast('Mínimo 8 caracteres');return}if(a!==b){toast('No coinciden');return}
   const salt=crypto.getRandomValues(new Uint8Array(16));CK={key:await deriveKey(a,salt),salt};await flush();closeModal();toast('Contraseña actualizada ✔');
