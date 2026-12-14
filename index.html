@@ -548,11 +548,12 @@ function vProyecto(id){
    <div class="card" style="margin-top:14px"><div class="row"><h3>Comentarios del proyecto y menciones (@Nombre)</h3></div><div style="margin:8px 0">${live('equipo').map(e=>`<span class="chip" data-a="mention" data-n="${esc(e.nombre)}">@${esc(e.nombre)}</span>`).join('')}</div><textarea class="n" id="cm" style="min-height:70px" placeholder="Escribí un comentario o actualización…"></textarea><div class="acts"><button class="btn p s" data-a="comment" data-id="${id}">Publicar</button></div>${(p.comentarios||[]).slice().reverse().map(c=>`<div style="border-top:1px solid var(--line);padding:8px 0"><small class="mut">${esc(c.autor)} · ${fd(c.fecha)}</small><div>${esc(c.txt)}</div></div>`).join('')||'<p class="mut sm">Aún no hay comentarios.</p>'}</div>`;
   if(tab==='tareas')body=taskTable(tk,{proyectoId:id});
   if(tab==='costos')body=costosHTML(p);
+  if(tab==='contratos')body=contratosHTML(p);
   if(tab==='visitas')body=`<div class="card"><div class="row"><h2>Visitas y bitácora (${vs.length})</h2><button class="btn p s" data-a="newvis" data-p="${id}">+ Agendar visita</button></div>${vs.map(v=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="visitas" data-id="${v.id}"><div><b>${esc(v.titulo)}</b><br><small class="mut">${fd(v.fecha)} · ${v.hora||''} hs ${esc(v.notas||'')}</small></div>${pill(v.estado)}</div>`).join('')||'<p class="mut">Sin visitas.</p>'}</div>`;
   if(tab==='docs')body=`<div class="card"><div class="row"><h2>Documentación y entregas (${dc.length})</h2><button class="btn p s" data-a="newin" data-c="documentos" data-p="${id}">+ Subir</button></div>${dc.map(d=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="documentos" data-id="${d.id}"><div><b>${esc(d.titulo)}</b><br><small class="mut">${esc(d.categoria||'')} · ${esc(d.rev||'')}</small></div>${pill(d.estado)}</div>`).join('')||'<p class="mut">Sin documentos.</p>'}</div>`;
   if(tab==='compras')body=`<div class="card"><div class="row"><h2>Compras (${cp.length})</h2><button class="btn p s" data-a="newin" data-c="compras" data-p="${id}">+ Nueva compra</button></div>${cp.map(c=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="compras" data-id="${c.id}"><div><b>${esc(c.concepto)}</b><br><small class="mut">${esc(nm('proveedores',c.proveedorId))} · ${fd(c.fecha)}</small></div><div>${pill(c.estado)} <b>${money(c.importe,c.moneda)}</b></div></div>`).join('')||'<p class="mut">Sin compras.</p>'}</div>`;
   if(tab==='fin')body=finCuentaHTML(p)+`<div class="card"><div class="row"><h2>Finanzas (${mv.length})</h2><button class="btn p s" data-a="newin" data-c="movimientos" data-p="${id}">+ Registrar movimiento</button></div>${mv.map(m=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="movimientos" data-id="${m.id}"><div><b>${esc(m.concepto)}</b><br><small class="mut">${fd(m.fecha)}${m.tipo==='Gasto'?' · '+(m.rubro?esc(m.rubro):'<span class="warn-t">sin rubro</span>'):''} · ${esc(m.comprobante||'')}${m.link?` · <a data-a="nop" href="${esc(m.link)}" target="_blank" rel="noopener">comprobante ↗</a>`:''}${m.adjuntoEstado==='Pendiente'?' · 📎 subiendo a Drive…':''}</small></div><div>${pill(m.estado)} <b class="${m.tipo==='Gasto'?'bad-t':'ok-t'}">${m.tipo==='Gasto'?'−':'+'}${money(m.importe,m.moneda)}</b></div></div>`).join('')||'<p class="mut">Sin movimientos.</p>'}</div>`;
-  const tabs=[['resumen','Resumen general'],['tareas','Tareas ('+tk.length+')'],['visitas','Visitas y bitácora ('+vs.length+')'],['docs','Documentos ('+dc.length+')'],['compras','Compras ('+cp.length+')'],['fin','Finanzas ('+mv.length+')'],['costos','Costos por rubro'+(CO.sin.length?' ⚠'+CO.sin.length:'')]];
+  const tabs=[['resumen','Resumen general'],['tareas','Tareas ('+tk.length+')'],['visitas','Visitas y bitácora ('+vs.length+')'],['docs','Documentos ('+dc.length+')'],['compras','Compras ('+cp.length+')'],['fin','Finanzas ('+mv.length+')'],['costos','Costos por rubro'+(CO.sin.length?' ⚠'+CO.sin.length:'')],['contratos','Contratos ('+live('contratos').filter(k=>k.proyectoId===id).length+')']];
   return `<div class="head"><button class="btn" data-a="back">← Volver a Proyectos</button><div class="row" style="gap:8px;flex-wrap:wrap"><select data-a="pstate" data-id="${id}">${OPT.pstate.map(o=>`<option ${p.estado===o?'selected':''}>${o}</option>`).join('')}</select><button class="btn" data-a="gproj" data-id="${id}">Cronograma</button><button class="btn g" data-a="report" data-id="${id}">Reporte para el cliente</button><button class="btn g" data-a="repcli" data-id="${id}">Estado de cuenta (PDF)</button><button class="btn" data-a="cover" data-id="${id}">Portada</button><button class="btn" data-a="edit" data-c="proyectos" data-id="${id}">Editar proyecto</button><button class="btn d" data-a="del" data-c="proyectos" data-id="${id}">Papelera</button></div></div>
   <div class="cover" style="${p.portada?`background-image:url(${p.portada})`:''}"><button class="btn" data-a="cover" data-id="${id}">Cambiar portada</button></div>
   <div class="card" style="margin-bottom:14px"><span class="pill warn">${esc(p.codigo)}</span> <span class="pill">${esc(p.tipologia||'')}</span> <span class="pill">Responsable: ${esc(nm('equipo',p.responsableId))}</span> ${pill(p.estado)}<div class="row"><div><h1>${esc(p.nombre)}</h1><small class="mut">Cliente: <b>${esc(nm('clientes',p.clienteId))}</b> · ${esc(p.ubicacion||'')} · ${p.superficie||'—'} m²</small></div>${p.drive?`<a class="btn" href="${esc(p.drive)}" target="_blank" rel="noopener">Abrir carpeta Drive ↗</a>`:''}</div></div>
@@ -669,7 +670,7 @@ function openForm(c,id,pf){
 function saveForm(c,id){
   const sch=SCH[c],rec=id?byId(c,id):{id:uid()},prev=id?JSON.parse(JSON.stringify(rec)):null;
   sch.f.forEach(([k,l,t])=>{let v=$('#f_'+k).value;if(t==='num')v=v===''?0:+v;if(t==='etapa')v=+v;rec[k]=v});
-  const req=sch.f[1]&&(c==='clientes'||c==='proyectos'||c==='proveedores'||c==='equipo')?'nombre':(sch.f[0][0]==='titulo'||sch.f[0][0]==='concepto')?sch.f[0][0]:null;
+  const req=sch.f[1]&&(c==='clientes'||c==='proyectos'||c==='proveedores'||c==='equipo'||c==='contratos')?'nombre':(sch.f[0][0]==='titulo'||sch.f[0][0]==='concepto')?sch.f[0][0]:null;
   if(req&&!String(rec[req]||'').trim()){toast('Completá el campo obligatorio: '+req);return}
   if(c==='tareas'){
     if(rec.dependeId&&(rec.dependeId===rec.id||hasCycle(rec.id,rec.dependeId))){rec.dependeId='';toast('Esa dependencia generaba un ciclo y se quitó')}
@@ -1084,7 +1085,7 @@ const A={
  emptytrash:()=>{Object.keys(SCH).forEach(c=>D[c]=D[c].filter(x=>!x.del));persist();render()},
  open:e=>{U.view='proyectos';U.sel=e.id;U.sub={mode:U.sub.mode};render();$('.content').scrollTop=0},
  opencli:e=>{U.view='clientes';U.sel=e.id;U.sub={};render()},
- tab:e=>{U.sub.tab=e.v;render()},
+ tab:e=>{U.sub.tab=e.v;U.sub.ct=null;render()},
  cqkey:()=>{const v=($('#cq_k')||{}).value||'';if(!v.trim())return;try{localStorage.setItem('cq_k_'+AW,v.trim())}catch(e){}CQ.cache={};render()},
  cqnew:e=>cqLinkTo(e.id,''),
  cqlinkold:async e=>{const box=$('#cq_old');box.innerHTML='<p class="mut">Buscando…</p>';
@@ -1149,7 +1150,7 @@ SCH.tareas.f.splice(3,0,['asignado','Quién la realiza (DP / TS / ambos)','sel',
 const WHO=['DP','TS','Ambos','Indistinto'];
 const whoOK=(t,w)=>!w||t.asignado===w||((w==='DP'||w==='TS')&&(t.asignado==='Ambos'||t.asignado==='Indistinto'));
 function rubros22(){return ['Trabajos preliminares','Movimiento de suelos','Fundaciones','Estructura de hormigón armado','Mampostería','Aislaciones','Techos y cubiertas','Contrapisos y carpetas','Revoques','Cielorrasos','Solados y zócalos','Revestimientos','Carpinterías','Herrería','Vidrios','Pinturas','Instalación sanitaria','Instalación eléctrica','Instalación de gas','Climatización','Equipamiento','Trabajos finales y limpieza']}
-function ensureD(x){if(x&&!x.presupuestos)x.presupuestos=[];if(x&&!x.presupuestoObra)x.presupuestoObra=[];if(x&&x.settings&&!(x.settings.rubrosObra&&x.settings.rubrosObra.length))x.settings.rubrosObra=rubros22();return x}
+function ensureD(x){if(x&&!x.presupuestos)x.presupuestos=[];if(x&&!x.presupuestoObra)x.presupuestoObra=[];if(x&&!x.contratos)x.contratos=[];if(x&&!x.certificados)x.certificados=[];if(x&&x.settings&&!(x.settings.rubrosObra&&x.settings.rubrosObra.length))x.settings.rubrosObra=rubros22();return x}
 
 /* --- Vista: nueva (barra inferior + tarjetas) o clásica --- */
 const VM=()=>{try{const v=localStorage.getItem('ui_vista');if(v==='nueva'||v==='clasica')return v}catch(e){}return innerWidth<=700?'nueva':'clasica'};
@@ -1578,7 +1579,8 @@ function costos(p){
   const it=live('presupuestoObra').filter(i=>i.proyectoId===pid);
   it.forEach(i=>{if(i.moneda!==cur){otra++;return}const x=get(i.rubro||'Sin rubro');x.pre+=+i.importe||0;x.items.push(i)});
   const add=(o,kind,eje,pag)=>{if(o.moneda!==cur){otra++;return}const v=+o.importe||0;if(!o.rubro)sin.push({o,kind});const x=get(o.rubro||'Sin imputar');x.com+=v;if(eje)x.eje+=v;if(pag)x.pag+=v;x.movs.push({o,kind})};
-  live('movimientos').filter(m=>m.proyectoId===pid&&m.tipo==='Gasto').forEach(m=>add(m,'movimientos',m.estado!=='Pendiente',m.estado==='Finalizado'));
+  live('movimientos').filter(m=>m.proyectoId===pid&&m.tipo==='Gasto').forEach(m=>{const k=m.contratoId&&byId('contratos',m.contratoId);if(k&&!k.del){if(m.moneda!==cur){otra++;return}const x=get(k.rubro||'Sin imputar');if(m.estado==='Finalizado')x.pag+=+m.importe||0;x.movs.push({o:m,kind:'movimientos'});return}add(m,'movimientos',m.estado!=='Pendiente',m.estado==='Finalizado')});
+  live('contratos').filter(k=>k.proyectoId===pid).forEach(k=>{if(k.moneda!==cur){otra++;return}const t=ctTotal(k),ej=ctCertAcum(k);if(!k.rubro)sin.push({o:k,kind:'contratos'});const x=get(k.rubro||'Sin imputar');x.com+=k.estado==='Rescindido'?ej:t;x.eje+=ej;x.movs.push({o:k,kind:'contratos',imp:t})});
   live('compras').filter(c=>c.proyectoId===pid&&COMPROMETE(c)).forEach(c=>add(c,'compras',EJECUTA_C(c),c.estado==='Abonado'));
   const rows=Object.values(R).sort((a,b)=>(a.rubro==='Sin imputar')-(b.rubro==='Sin imputar')||rbIdx(a.rubro)-rbIdx(b.rubro));
   const tot=rows.reduce((t,x)=>({pre:t.pre+x.pre,com:t.com+x.com,eje:t.eje+x.eje,pag:t.pag+x.pag}),{pre:0,com:0,eje:0,pag:0});
@@ -1609,7 +1611,7 @@ function costosHTML(p){
     h+=`<tr class="cl" data-a="rbopen" data-r="${esc(x.rubro)}" style="${sinImp?'opacity:.85;font-style:italic':''}"><td><b>${isOpen?'▾':'▸'} ${esc(x.rubro)}</b><br><small class="mut">${x.items.length} ítem(s) · ${x.movs.length} gasto(s)</small></td><td style="text-align:right">${money(x.pre,cur)}</td><td style="text-align:right" class="${s.cls==='bad'?'bad-t':''}">${money(x.com,cur)}</td><td style="text-align:right">${money(x.eje,cur)}</td><td style="text-align:right">${money(x.pag,cur)}</td><td style="text-align:right" class="${x.pre-x.com<0?'bad-t':''}">${mS(x.pre-x.com,cur)}</td><td>${sinImp?'<small class="mut">asignalos abajo</small>':`<div class="prog" style="margin:0"><i style="width:${Math.min(100,s.pct)}%;background:${s.cls==='ok'?'var(--ok)':s.cls==='bad'?'var(--bad)':s.cls==='warn'?'#e0a100':'var(--ac)'}"></i></div><small class="${s.cls==='bad'?'bad-t':s.cls==='warn'?'warn-t':'mut'}">${s.txt}</small>`}</td></tr>`;
     if(isOpen){
       h+=`<tr><td colspan="7" style="background:var(--bg2,rgba(0,0,0,.03));padding:10px 12px">${x.items.length?`<b class="sm">Ítems del presupuesto</b>${x.items.sort((a,b)=>String(a.codigo||'').localeCompare(String(b.codigo||''),'es',{numeric:true})).map(i=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="presupuestoObra" data-id="${i.id}"><span class="sm">${esc(i.codigo||'')} ${esc(i.concepto)}${i.cantidad?` <small class="mut">· ${(+i.cantidad).toLocaleString('es-AR')} ${esc(i.unidad||'')} × ${money(i.pu,cur)}</small>`:''}</span><b class="sm">${money(i.importe,cur)}</b></div>`).join('')}`:''}
-      ${x.movs.length?`<b class="sm" style="display:block;margin-top:8px">Gastos y compras imputados</b>${x.movs.sort((a,b)=>(b.o.fecha||'').localeCompare(a.o.fecha||'')).map(({o,kind})=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="${kind}" data-id="${o.id}"><span class="sm">${fd(o.fecha)} · ${esc(o.concepto)} <small class="mut">${kind==='compras'?'compra':'movimiento'}</small></span><span class="sm">${pill(o.estado)} <b>${money(o.importe,cur)}</b></span></div>`).join('')}`:''}
+      ${x.movs.length?`<b class="sm" style="display:block;margin-top:8px">Gastos y compras imputados</b>${x.movs.sort((a,b)=>(b.o.fecha||'').localeCompare(a.o.fecha||'')).map(({o,kind,imp})=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="${kind}" data-id="${o.id}"><span class="sm">${fd(o.fecha)} · ${esc(o.concepto||o.nombre)} <small class="mut">${kind==='compras'?'compra':kind==='contratos'?'contrato':o.contratoId?'pago de contrato':'movimiento'}</small></span><span class="sm">${pill(o.estado)} <b>${money(imp!=null?imp:o.importe,cur)}</b></span></div>`).join('')}`:''}
       ${!sinImp?`<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn s" data-a="rbitem" data-p="${p.id}" data-r="${esc(x.rubro)}">+ Ítem en este rubro</button></div>`:''}</td></tr>`;
     }
   });
@@ -1620,7 +1622,7 @@ function costosHTML(p){
 function rbDetail(p,x,cur){
   const sinImp=x.rubro==='Sin imputar';
   return `${x.items.length?`<b class="sm">Ítems del presupuesto</b>${x.items.sort((a,b)=>String(a.codigo||'').localeCompare(String(b.codigo||''),'es',{numeric:true})).map(i=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:8px" data-a="edit" data-c="presupuestoObra" data-id="${i.id}"><span class="sm">${esc(i.codigo||'')} ${esc(i.concepto)}${i.cantidad?` <small class="mut">· ${(+i.cantidad).toLocaleString('es-AR')} ${esc(i.unidad||'')} × ${money(i.pu,cur)}</small>`:''}</span><b class="sm" style="white-space:nowrap">${money(i.importe,cur)}</b></div>`).join('')}`:''}
-  ${x.movs.length?`<b class="sm" style="display:block;margin-top:8px">Gastos y compras imputados</b>${x.movs.sort((a,b)=>(b.o.fecha||'').localeCompare(a.o.fecha||'')).map(({o,kind})=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:8px" data-a="edit" data-c="${kind}" data-id="${o.id}"><span class="sm">${fd(o.fecha)} · ${esc(o.concepto)} <small class="mut">${kind==='compras'?'compra':'movimiento'}</small></span><span class="sm" style="white-space:nowrap">${pill(o.estado)} <b>${money(o.importe,cur)}</b></span></div>`).join('')}`:''}
+  ${x.movs.length?`<b class="sm" style="display:block;margin-top:8px">Gastos y compras imputados</b>${x.movs.sort((a,b)=>(b.o.fecha||'').localeCompare(a.o.fecha||'')).map(({o,kind,imp})=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:8px" data-a="edit" data-c="${kind}" data-id="${o.id}"><span class="sm">${fd(o.fecha)} · ${esc(o.concepto||o.nombre)} <small class="mut">${kind==='compras'?'compra':kind==='contratos'?'contrato':o.contratoId?'pago de contrato':'movimiento'}</small></span><span class="sm" style="white-space:nowrap">${pill(o.estado)} <b>${money(imp!=null?imp:o.importe,cur)}</b></span></div>`).join('')}`:''}
   ${!sinImp?`<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn s" data-a="rbitem" data-p="${p.id}" data-r="${esc(x.rubro)}">+ Ítem en este rubro</button></div>`:''}`;
 }
 function rbCards(p,C){
@@ -1633,7 +1635,7 @@ function sinHTML(p,C){
   let h='';
   if(C.sin.length){
     h+=`<div class="card"><div class="row"><h3>Gastos sin rubro (${C.sin.length})</h3><button class="btn p s" data-a="rbsugall" data-p="${p.id}">Imputar todos los sugeridos</button></div><p class="sm mut" style="margin:4px 0 8px">Elegí el rubro de cada uno. La app te propone uno según el proveedor, el concepto y los ítems del presupuesto.</p>
-    ${C.sin.map(({o,kind})=>{const sg=sugRubro(p.id,o.concepto,o.proveedor||nm('proveedores',o.proveedorId));return `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap"><span class="sm" style="flex:1;min-width:180px">${fd(o.fecha)} · <b>${esc(o.concepto)}</b><br><small class="mut">${money(o.importe,o.moneda)}${sg.r?' · sugerido '+esc(sg.why):''}</small></span><select class="rbsel" data-k="${kind}" data-id="${o.id}" style="max-width:240px">${rbOptions(p.id,sg.r,true)}</select></div>`}).join('')}</div>`;
+    ${C.sin.map(({o,kind})=>{const sg=sugRubro(p.id,o.concepto||o.nombre,o.proveedor||nm('proveedores',o.proveedorId));return `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap"><span class="sm" style="flex:1;min-width:180px">${fd(o.fecha)} · <b>${esc(o.concepto||o.nombre)}</b>${kind==='contratos'?' <small class="mut">(contrato)</small>':''}<br><small class="mut">${money(kind==='contratos'?ctTotal(o):o.importe,o.moneda)}${sg.r?' · sugerido '+esc(sg.why):''}</small></span><select class="rbsel" data-k="${kind}" data-id="${o.id}" style="max-width:240px">${rbOptions(p.id,sg.r,true)}</select></div>`}).join('')}</div>`;
   }
   return h;
 }
@@ -1747,9 +1749,178 @@ Object.assign(A,{
   rbsave:()=>rbSave(),
   rbtpl:()=>rbTemplate(),
   rbexp:e=>rbExport(e.p),
-  rbsugall:e=>{let n=0;costos(byId('proyectos',e.p)).sin.forEach(({o})=>{const s=sugRubro(e.p,o.concepto,o.proveedor||nm('proveedores',o.proveedorId));if(s.r){o.rubro=s.r;n++}});if(n){persist();render()}toast(n?n+' gasto(s) imputados ✔':'No hay sugerencias: elegí el rubro de cada uno')}
+  rbsugall:e=>{let n=0;costos(byId('proyectos',e.p)).sin.forEach(({o})=>{const s=sugRubro(e.p,o.concepto||o.nombre,o.proveedor||nm('proveedores',o.proveedorId));if(s.r){o.rubro=s.r;n++}});if(n){persist();render()}toast(n?n+' gasto(s) imputados ✔':'No hay sugerencias: elegí el rubro de cada uno')}
 });
 document.addEventListener('change',ev=>{const el=ev.target;if(el.classList&&el.classList.contains('rbsel')&&el.value){const o=byId(el.dataset.k,el.dataset.id);if(o){o.rubro=el.value;persist();toast('Imputado a '+el.value+' ✔');render()}}});
+
+/* ============ Contratos con contratistas y certificados de avance ============ */
+SCH.contratos={t:'contrato',pre:'CTR',f:[['nombre','Objeto del contrato (ej. Mano de obra albañilería)','text',1,1],['codigo','Código','text'],['proyectoId','Proyecto / obra','ref','proyectos'],['proveedorId','Contratista','ref','proveedores'],['rubro','Rubro de obra','rubro'],['fecha','Fecha de firma','date'],['moneda','Moneda','mon'],['anticipoPct','Anticipo (% del contrato)','num'],['fondoPct','Fondo de reparo (% retenido por certificado)','num'],['estado','Estado','sel',['Vigente','Finalizado','Rescindido']],['notas','Condiciones, plazos y notas','area',0,1]]};
+DEF.contratos=()=>({codigo:nextCode('contratos','CTR'),fecha:today(),moneda:S().principal,anticipoPct:0,fondoPct:5,estado:'Vigente',items:[]});
+SCH.certificados={t:'certificado',f:[['concepto','Certificado','text',1,1],['contratoId','Contrato','ref','contratos'],['proyectoId','Proyecto / obra','ref','proyectos'],['numero','N°','num'],['fecha','Fecha','date'],['bruto','Monto del período','num'],['descAnticipo','Descuento de anticipo','num'],['fondo','Fondo de reparo retenido','num'],['neto','Neto a pagar','num'],['moneda','Moneda','mon'],['estado','Estado','sel',['Borrador','Aprobado','Pagado']]]};
+DEF.certificados=()=>({estado:'Borrador',fecha:today()});
+SYNC_C.push('contratos','certificados');
+const CT_TIPOS=['Original','Demasía','Economía'];
+
+const ctItems=k=>(k.items||[]);
+const ctTotal=k=>ctItems(k).reduce((a,i)=>a+(i.tipo==='Economía'?-1:1)*(+i.importe||0),0);
+const ctOrig=k=>ctItems(k).filter(i=>(i.tipo||'Original')==='Original').reduce((a,i)=>a+(+i.importe||0),0);
+const ctCerts=k=>live('certificados').filter(c=>c.contratoId===k.id).sort((a,b)=>(a.numero||0)-(b.numero||0));
+const ctValid=k=>ctCerts(k).filter(c=>c.estado!=='Borrador');
+const ctCertAcum=k=>ctValid(k).reduce((a,c)=>a+(+c.bruto||0),0);
+const ctPagos=k=>live('movimientos').filter(m=>m.contratoId===k.id&&m.tipo==='Gasto');
+const ctPagado=k=>ctPagos(k).filter(m=>m.estado==='Finalizado').reduce((a,m)=>a+(+m.importe||0),0);
+const ctAntTotal=k=>Math.round(ctOrig(k)*(+k.anticipoPct||0))/100;
+const ctAntPagado=k=>ctPagos(k).filter(m=>m.categoria==='Anticipo de contrato').reduce((a,m)=>a+(+m.importe||0),0);
+const ctFondoRet=k=>ctValid(k).reduce((a,c)=>a+(+c.fondo||0),0);
+const ctFondoDev=k=>ctPagos(k).filter(m=>m.categoria==='Devolución fondo de reparo').reduce((a,m)=>a+(+m.importe||0),0);
+const ctProv=k=>k.proveedorId?nm('proveedores',k.proveedorId):(k.contratista||'');
+const ctAvItem=(k,cert)=>{const cs=ctCerts(k);const i=cert?cs.findIndex(c=>c.id===cert.id):cs.length;const prev=i>0?cs[i-1]:null;return prev?(prev.av||{}):{}};
+const sgnImp=i=>(i.tipo==='Economía'?-1:1)*(+i.importe||0);
+
+/* --- Lista y ficha dentro de la obra --- */
+function contratosHTML(p){
+  const ks=live('contratos').filter(k=>k.proyectoId===p.id).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+  if(U.sub.ct&&byId('contratos',U.sub.ct)&&!byId('contratos',U.sub.ct).del)return contratoHTML(byId('contratos',U.sub.ct),p);
+  const cur=p.moneda||S().principal;
+  return `<div class="card"><div class="row"><h2>Contratos de la obra (${ks.length})</h2><button class="btn p s" data-a="ctnew" data-p="${p.id}">+ Nuevo contrato</button></div>
+  <p class="sm mut" style="margin:4px 0 10px">Cada contrato con un contratista o subcontratista, con sus ítems, anticipo, fondo de reparo y certificados mensuales. El total del contrato cuenta como comprometido en su rubro y los certificados aprobados como ejecutado.</p>
+  ${ks.map(k=>{const t=ctTotal(k),c=ctCertAcum(k),pg=ctPagado(k),av=t?c/t*100:0;return `<div class="cl" data-a="ctopen" data-id="${k.id}" style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row" style="gap:8px"><span><b>${esc(k.nombre)}</b><br><small class="mut">${esc(k.codigo||'')} · ${esc(ctProv(k)||'sin contratista')} · ${esc(k.rubro||'sin rubro')}</small></span><span style="text-align:right">${pill(k.estado==='Vigente'?'En curso':k.estado==='Finalizado'?'Finalizado':'En Pausa')}<br><b>${money(t,k.moneda)}</b></span></div><div class="prog" style="margin:6px 0 2px"><i style="width:${Math.min(100,av)}%"></i></div><small class="mut">Certificado ${Math.round(av)}% (${money(c,k.moneda)}) · Pagado ${money(pg,k.moneda)} · ${ctCerts(k).length} certificado(s)</small></div>`}).join('')||`<p class="mut">Todavía no hay contratos. Cargá el de cada contratista (mano de obra, plomero, electricista…) para certificar su avance y controlar lo que se le paga.</p>`}</div>`;
+}
+function contratoHTML(k,p){
+  const cur=k.moneda,t=ctTotal(k),orig=ctOrig(k),cert=ctCertAcum(k),pg=ctPagado(k),cs=ctCerts(k);
+  const ant=ctAntTotal(k),antP=ctAntPagado(k),fr=ctFondoRet(k),fd2=ctFondoDev(k);
+  const dem=ctItems(k).filter(i=>i.tipo==='Demasía').reduce((a,i)=>a+(+i.importe||0),0),eco=ctItems(k).filter(i=>i.tipo==='Economía').reduce((a,i)=>a+(+i.importe||0),0);
+  const last=cs[cs.length-1],av=last?(last.av||{}):{};
+  const kk=(l,v,cls,h)=>`<div><label>${l}</label><b class="${cls||''}">${v}</b>${h?`<br><small class="mut">${h}</small>`:''}</div>`;
+  const items=ctItems(k);
+  return `<div class="row" style="margin-bottom:10px"><button class="btn s" data-a="ctclose">← Contratos de la obra</button><span class="row" style="gap:6px"><button class="btn s" data-a="edit" data-c="contratos" data-id="${k.id}">Editar datos</button></span></div>
+  <div class="card" style="margin-bottom:14px"><div class="row"><div><h2 style="margin:0">${esc(k.nombre)}</h2><small class="mut">${esc(k.codigo||'')} · Contratista: <b>${esc(ctProv(k)||'—')}</b> · Rubro: ${esc(k.rubro||'sin rubro')} · Firmado ${fd(k.fecha)}</small></div>${pill(k.estado==='Vigente'?'En curso':k.estado==='Finalizado'?'Finalizado':'En Pausa')}</div>
+  <div class="dl" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:12px">${kk('Contrato original',money(orig,cur))}${kk('Demasías',money(dem,cur))}${kk('Economías',(eco?'−':'')+money(eco,cur))}${kk('Total vigente',money(t,cur))}${kk('Certificado acumulado',money(cert,cur),'',t?Math.round(cert/t*100)+'% del total':'')}${kk('Pagado',money(pg,cur),'ok-t')}${kk('Por certificar',mS(t-cert,cur))}${ant?kk('Anticipo ('+(+k.anticipoPct)+'%)',money(ant,cur),'',antP?'pagado '+money(antP,cur):'sin pagar'):''}${+k.fondoPct?kk('Fondo de reparo retenido',money(fr-fd2,cur),'',fd2?'devuelto '+money(fd2,cur):(+k.fondoPct)+'% por certificado'):''}</div>
+  <div class="acts" style="justify-content:flex-start;margin-top:12px;flex-wrap:wrap">${items.length?`<button class="btn p s" data-a="ctcert" data-id="${k.id}">+ Nuevo certificado</button>`:''}${ant&&antP<ant?`<button class="btn s" data-a="ctpayant" data-id="${k.id}">Registrar pago del anticipo</button>`:''}${fr-fd2>0&&k.estado!=='Vigente'?`<button class="btn s" data-a="ctpayfr" data-id="${k.id}">Devolver fondo de reparo</button>`:''}</div></div>
+  <div class="card" style="margin-bottom:14px"><div class="row"><h3>Ítems del contrato (${items.length})</h3><span class="row" style="gap:6px;flex-wrap:wrap"><button class="btn s" data-a="ctitem" data-id="${k.id}" data-t="Original">+ Ítem</button><button class="btn s" data-a="ctitem" data-id="${k.id}" data-t="Demasía">+ Demasía</button><button class="btn s" data-a="ctitem" data-id="${k.id}" data-t="Economía">+ Economía</button><button class="btn s" data-a="ctfrom" data-id="${k.id}">Traer del presupuesto / Excel</button></span></div>
+  ${items.length?`<div style="overflow-x:auto"><table style="white-space:nowrap"><tr><th>Ítem</th><th style="text-align:right">Cantidad</th><th style="text-align:right">Importe</th><th style="text-align:right">Avance acum.</th><th></th></tr>${items.map(i=>`<tr><td style="white-space:normal">${i.tipo&&i.tipo!=='Original'?`<span class="pill ${i.tipo==='Economía'?'bad':'warn'}">${i.tipo}</span> `:''}${esc(i.codigo||'')} ${esc(i.descripcion)}</td><td style="text-align:right">${i.cantidad?(+i.cantidad).toLocaleString('es-AR')+' '+esc(i.unidad||''):'—'}</td><td style="text-align:right">${i.tipo==='Economía'?'−':''}${money(i.importe,cur)}</td><td style="text-align:right">${Math.round(+(av[i.id]||0))}%</td><td><button class="btn s" data-a="ctiedit" data-id="${k.id}" data-i="${i.id}">Editar</button></td></tr>`).join('')}<tr style="font-weight:700"><td>Total vigente</td><td></td><td style="text-align:right">${money(t,cur)}</td><td style="text-align:right">${t?Math.round(cert/t*100):0}%</td><td></td></tr></table></div>`:'<p class="mut sm">Cargá los ítems del contrato (o traelos del presupuesto de la obra) para poder certificar.</p>'}</div>
+  <div class="card"><h3>Certificados (${cs.length})</h3>${cs.length?`<div style="overflow-x:auto"><table style="white-space:nowrap"><tr><th>N°</th><th>Fecha</th><th style="text-align:right">Del período</th><th style="text-align:right">Desc. anticipo</th><th style="text-align:right">Fondo reparo</th><th style="text-align:right">Neto a pagar</th><th>Estado</th><th></th></tr>${cs.map((c,ix)=>`<tr><td><b>${c.numero}</b></td><td>${fd(c.fecha)}</td><td style="text-align:right">${money(c.bruto,cur)}</td><td style="text-align:right">${c.descAnticipo?'−'+money(c.descAnticipo,cur):'—'}</td><td style="text-align:right">${c.fondo?'−'+money(c.fondo,cur):'—'}</td><td style="text-align:right"><b>${money(c.neto,cur)}</b></td><td>${pill(c.estado==='Pagado'?'Abonado':c.estado==='Aprobado'?'Pendiente':'Borrador')}</td><td><span class="row" style="gap:4px"><button class="btn s" data-a="ctcview" data-id="${c.id}">Ver / PDF</button>${ix===cs.length-1&&c.estado!=='Pagado'?`<button class="btn s" data-a="ctcert" data-id="${k.id}" data-c="${c.id}">Editar</button>`:''}${c.estado==='Aprobado'?`<button class="btn p s" data-a="ctpay" data-id="${c.id}">Registrar pago</button>`:''}</span></td></tr>`).join('')}</table></div>`:'<p class="mut sm">Sin certificados todavía.</p>'}
+  ${ctPagos(k).length?`<h3 style="margin-top:14px">Pagos al contratista</h3>${ctPagos(k).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).map(m=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="movimientos" data-id="${m.id}"><span class="sm">${fd(m.fecha)} · ${esc(m.concepto)}</span><span class="sm">${pill(m.estado)} <b>${money(m.importe,m.moneda)}</b></span></div>`).join('')}`:''}</div>`;
+}
+
+/* --- Ítems del contrato --- */
+function ctItemForm(kid,iid,tipo){
+  const k=byId('contratos',kid),i=iid?ctItems(k).find(x=>x.id===iid):{tipo:tipo||'Original',cantidad:'',pu:'',importe:''};
+  const v=x=>esc(i[x]==null?'':i[x]);
+  modal(`<h2>${iid?'Editar':'Nuevo'} ítem${i.tipo!=='Original'?' · '+i.tipo:''}</h2><div class="f"><div class="full"><label>Descripción</label><input id="ci_d" value="${v('descripcion')}"></div><div><label>Código</label><input id="ci_c" value="${v('codigo')}"></div><div><label>Tipo</label><select id="ci_t">${CT_TIPOS.map(t=>`<option ${i.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div><div><label>Unidad</label><input id="ci_u" value="${v('unidad')}"></div><div><label>Cantidad</label><input id="ci_q" type="number" step="any" value="${v('cantidad')}"></div><div><label>Precio unitario</label><input id="ci_p" type="number" step="any" value="${v('pu')}"></div><div><label>Importe (se calcula con cantidad × precio)</label><input id="ci_i" type="number" step="any" value="${v('importe')}"></div></div>
+  ${i.tipo==='Economía'?'<p class="sm mut">La economía se resta del total del contrato. Cargá el importe en positivo.</p>':''}
+  <div class="acts">${iid?`<button class="btn d" data-a="ctidel" data-id="${kid}" data-i="${iid}">Quitar ítem</button>`:''}<button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="ctisave" data-id="${kid}" data-i="${iid||''}">Guardar</button></div>`);
+}
+function ctItemSave(kid,iid){
+  const k=byId('contratos',kid);if(!k.items)k.items=[];
+  const d=$('#ci_d').value.trim();if(!d){toast('Completá la descripción');return}
+  const q=+$('#ci_q').value||0,pu=+$('#ci_p').value||0;let imp=+$('#ci_i').value||0;if(q>0&&pu>0)imp=Math.round(q*pu*100)/100;
+  const o={descripcion:d,codigo:$('#ci_c').value.trim(),tipo:$('#ci_t').value,unidad:$('#ci_u').value.trim(),cantidad:q,pu,importe:Math.abs(imp)};
+  if(iid)Object.assign(ctItems(k).find(x=>x.id===iid),o);else k.items.push(Object.assign({id:uid()},o));
+  persist();closeModal();toast('Ítem guardado ✔');render();
+}
+function ctFrom(kid){
+  const k=byId('contratos',kid),rbs=[...new Set(live('presupuestoObra').filter(i=>i.proyectoId===k.proyectoId).map(i=>i.rubro))].sort((a,b)=>rbIdx(a)-rbIdx(b));
+  modal(`<h2>Traer ítems al contrato</h2><h3>Del presupuesto de la obra</h3>${rbs.length?`<p class="sm mut">Se copian descripción, unidad y cantidad del rubro elegido. El precio se copia como referencia: ajustalo al que pactaste con el contratista (por ejemplo, solo mano de obra).</p><div class="f"><div class="full"><select id="cf_r">${rbs.map(r=>`<option ${r===k.rubro?'selected':''}>${esc(r)}</option>`).join('')}</select></div><div class="full"><label><input type="checkbox" id="cf_p" checked style="width:auto"> Copiar también precios e importes</label></div></div><div class="acts" style="justify-content:flex-start"><button class="btn p s" data-a="ctfromrb" data-id="${kid}">Traer ítems del rubro</button></div>`:'<p class="sm mut">La obra todavía no tiene presupuesto por rubro cargado.</p>'}
+  <h3 style="margin-top:14px">O pegar filas de Excel</h3><p class="sm mut">Con encabezados (Descripción, Unidad, Cantidad, Precio unitario, Importe).</p><textarea class="n" id="cf_t" style="min-height:100px"></textarea><div class="acts"><button class="btn" data-a="close">Cerrar</button><button class="btn p" data-a="ctfromxl" data-id="${kid}">Agregar filas</button></div>`,1);
+}
+
+/* --- Certificados --- */
+function ctCertForm(kid,cid){
+  const k=byId('contratos',kid),c=cid?byId('certificados',cid):null,cs=ctCerts(k);
+  const ant=ctAvItem(k,c),cur=c?(c.av||{}):Object.assign({},ant),num=c?c.numero:(cs.length?(cs[cs.length-1].numero||cs.length)+1:1);
+  window.__ctc={kid,cid,ant};
+  modal(`<h2>Certificado N° ${num} · ${esc(k.nombre)}</h2><p class="sm mut">Cargá el <b>avance acumulado</b> de cada ítem a la fecha (en %). Lo del período es la diferencia con el certificado anterior.</p>
+  <div class="f"><div><label>Fecha</label><input type="date" id="cc_f" value="${c?c.fecha:today()}"></div><div><label>Estado</label><select id="cc_e">${['Borrador','Aprobado'].map(x=>`<option ${(c?c.estado:'Aprobado')===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+  <div style="overflow-x:auto;margin-top:10px"><table style="white-space:nowrap"><tr><th>Ítem</th><th style="text-align:right">Importe</th><th style="text-align:right">Anterior</th><th style="text-align:right">Acumulado %</th><th style="text-align:right">Del período</th></tr>${ctItems(k).map(i=>`<tr><td style="white-space:normal">${i.tipo!=='Original'?`<small class="${i.tipo==='Economía'?'bad-t':'warn-t'}">${i.tipo}</small> `:''}${esc(i.descripcion)}</td><td style="text-align:right">${i.tipo==='Economía'?'−':''}${money(i.importe,k.moneda)}</td><td style="text-align:right">${Math.round(+(ant[i.id]||0)*100)/100}%</td><td style="text-align:right"><input class="ccav" data-i="${i.id}" type="number" min="0" max="100" step="any" value="${+(cur[i.id]||0)}" style="width:80px;text-align:right"> <button class="btn s ccfull" data-i="${i.id}" title="100%">100</button></td><td style="text-align:right" id="ccp_${i.id}">—</td></tr>`).join('')}</table></div>
+  <div class="dl" id="cc_tot" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:12px"></div>
+  <div class="acts">${c?`<button class="btn d" data-a="ctcdel" data-id="${c.id}">Mover a papelera</button>`:''}<button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="ctcsave">Guardar certificado</button></div>`,1);
+  ctCalc();
+}
+function ctCalcVals(k,ant,av,cid){
+  let bruto=0;ctItems(k).forEach(i=>{const a=Math.min(100,Math.max(0,+av[i.id]||0)),b=+ant[i.id]||0;bruto+=sgnImp(i)*(a-b)/100});
+  bruto=Math.round(bruto*100)/100;
+  const prevDesc=ctValid(k).filter(c=>c.id!==cid).reduce((a,c)=>a+(+c.descAnticipo||0),0);
+  let desc=Math.round(bruto*(+k.anticipoPct||0))/100;desc=Math.max(0,Math.min(desc,ctAntTotal(k)-prevDesc));
+  const fondo=Math.max(0,Math.round(bruto*(+k.fondoPct||0))/100);
+  return {bruto,desc,fondo,neto:Math.round((bruto-desc-fondo)*100)/100};
+}
+function ctCalc(){
+  const x=window.__ctc;if(!x)return;const k=byId('contratos',x.kid),av={};
+  document.querySelectorAll('.ccav').forEach(el=>{av[el.dataset.i]=+el.value||0});
+  ctItems(k).forEach(i=>{const el=$('#ccp_'+i.id);if(el){const d=sgnImp(i)*(Math.min(100,av[i.id]||0)-(+x.ant[i.id]||0))/100;el.innerHTML=`<span class="${d<0?'bad-t':''}">${mS(d,k.moneda)}</span>`}});
+  const v=ctCalcVals(k,x.ant,av,x.cid),cur=k.moneda;
+  $('#cc_tot').innerHTML=`<div><label>Monto del período</label><b>${mS(v.bruto,cur)}</b></div><div><label>Desc. anticipo (${+k.anticipoPct||0}%)</label><b>−${money(v.desc,cur)}</b></div><div><label>Fondo de reparo (${+k.fondoPct||0}%)</label><b>−${money(v.fondo,cur)}</b></div><div><label>Neto a pagar</label><b class="ok-t">${mS(v.neto,cur)}</b></div>`;
+}
+function ctCertSave(){
+  const x=window.__ctc;if(!x)return;const k=byId('contratos',x.kid),av={};
+  document.querySelectorAll('.ccav').forEach(el=>{av[el.dataset.i]=Math.min(100,Math.max(0,+el.value||0))});
+  if(ctItems(k).some(i=>av[i.id]<(+x.ant[i.id]||0)-0.001)&&!confirmBack()){return}
+  const v=ctCalcVals(k,x.ant,av,x.cid);
+  let c=x.cid?byId('certificados',x.cid):null;
+  if(!c){const cs=ctCerts(k);c={id:uid(),contratoId:k.id,proyectoId:k.proyectoId,numero:cs.length?(cs[cs.length-1].numero||cs.length)+1:1,moneda:k.moneda};D.certificados.push(c)}
+  Object.assign(c,{av,fecha:$('#cc_f').value||today(),estado:$('#cc_e').value,bruto:v.bruto,descAnticipo:v.desc,fondo:v.fondo,neto:v.neto,concepto:'Certificado N°'+c.numero+' — '+k.nombre});
+  persist();closeModal();toast('Certificado N°'+c.numero+' guardado ✔');render();
+}
+function confirmBack(){toast('Hay ítems con avance menor al certificado anterior: corregilos (el avance se carga acumulado)');return false}
+
+/* --- Pagos que generan movimientos de caja --- */
+function ctMov(k,concepto,cat,imp,extra){
+  const m=Object.assign({id:uid(),concepto,tipo:'Gasto',fecha:today(),proyectoId:k.proyectoId,clienteId:'',categoria:cat,comprobante:'',link:'',importe:Math.round(imp*100)/100,moneda:k.moneda,estado:'Finalizado',contratoId:k.id,rubro:k.rubro||'',proveedor:ctProv(k)},extra||{});
+  D.movimientos.push(m);return m;
+}
+function ctPayAsk(title,txt,act,id,imp,cur){
+  modal(`<h2>${title}</h2><p class="sm">${txt}</p><div class="f"><div><label>Importe</label><input id="cp_i" type="number" step="any" value="${imp}"></div><div><label>Fecha</label><input id="cp_f" type="date" value="${today()}"></div><div class="full"><label>Comprobante (nº de operación, opcional)</label><input id="cp_c"></div></div><p class="sm mut">Se registra como gasto pagado en la caja de la obra (${cur}). Después podés adjuntarle el comprobante desde Finanzas.</p><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="${act}" data-id="${id}">Registrar pago</button></div>`);
+}
+const cpVals=()=>({imp:+$('#cp_i').value||0,fecha:$('#cp_f').value||today(),comprobante:$('#cp_c').value.trim()});
+
+/* --- Certificado imprimible --- */
+function certDocHTML(c){
+  const k=byId('contratos',c.contratoId),p=byId('proyectos',k.proyectoId)||{},s=S(),nuvo=AW==='nuvo',cur=k.moneda;
+  const ant=ctAvItem(k,c),av=c.av||{};
+  const sec=t=>`<div style="background:#dce7ea;color:#1d1d1b;font-weight:bold;padding:7px 18px;margin-top:14px">${t}</div>`;
+  const row=(l,v,st)=>`<tr><td style="${st||''}">${l}</td><td style="text-align:right;font-weight:bold;${st||''}">${v}</td></tr>`;
+  const tot=(l,v)=>`<tr><td style="background:#002437;color:#fff;font-weight:bold">${l}</td><td style="background:#002437;color:#fff;font-weight:bold;text-align:right">${v}</td></tr>`;
+  const acumHasta=ctValid(k).filter(x=>(x.numero||0)<=(c.numero||0)).reduce((a,x)=>a+(+x.bruto||0),0),t=ctTotal(k);
+  const filas=ctItems(k).map(i=>{const a=+av[i.id]||0,b=+ant[i.id]||0,im=sgnImp(i);return `<tr><td>${esc(i.codigo||'')} ${esc(i.descripcion)}${i.tipo!=='Original'?` <i style="color:#5b5b5b">(${i.tipo.toLowerCase()})</i>`:''}</td><td style="text-align:right">${mS(im,cur)}</td><td style="text-align:right">${Math.round(b*100)/100}%</td><td style="text-align:right">${Math.round((a-b)*100)/100}%</td><td style="text-align:right">${Math.round(a*100)/100}%</td><td style="text-align:right;font-weight:bold">${mS(im*(a-b)/100,cur)}</td></tr>`}).join('');
+  return `<div class="rdoc" id="repdoc" style="font-family:Arial,Helvetica,sans-serif;color:#1d1d1b;background:#fff;font-size:11px;line-height:1.45">
+  <div style="background:#002437;color:#fff;padding:14px 18px"><div style="font-size:13px;letter-spacing:.2em;font-weight:bold">${nuvo?'NUVÓ':esc((s.estudio||'').toUpperCase())}</div><div style="font-size:9px;letter-spacing:.14em">${nuvo?'GESTIÓN INTEGRAL DE OBRA':esc((s.subtitulo||'').toUpperCase())}</div><div style="font-size:16px;font-weight:bold;margin-top:9px">Certificado de obra N° ${c.numero}</div><div style="font-size:11px;margin-top:2px">${esc(p.nombre||'')}${p.ubicacion?' — '+esc(p.ubicacion):''}</div></div>
+  <div style="background:#227380;color:#fff;padding:7px 18px;font-weight:bold">${esc(k.nombre)} · Contratista: ${esc(ctProv(k)||'—')} · ${fd(c.fecha)}</div>
+  ${sec('Avance por ítem')}
+  <table style="margin:0"><tr><th>Ítem</th><th style="text-align:right">Importe</th><th style="text-align:right">Anterior</th><th style="text-align:right">Período</th><th style="text-align:right">Acumulado</th><th style="text-align:right">Monto período</th></tr>${filas}</table>
+  ${sec('Liquidación')}
+  <table style="margin:0">${row('Monto certificado en el período',mS(c.bruto,cur))}${c.descAnticipo?row('Descuento de anticipo ('+(+k.anticipoPct)+'%)','−'+money(c.descAnticipo,cur)):''}${c.fondo?row('Retención fondo de reparo ('+(+k.fondoPct)+'%)','−'+money(c.fondo,cur)):''}${tot('Neto a pagar',mS(c.neto,cur))}${row('Total del contrato vigente',money(t,cur),'color:#5b5b5b')}${row('Certificado acumulado a la fecha',money(acumHasta,cur)+(t?' ('+Math.round(acumHasta/t*100)+'%)':''),'color:#5b5b5b')}</table>
+  <div style="display:flex;gap:40px;padding:46px 18px 6px"><div style="flex:1;border-top:1px solid #1d1d1b;padding-top:4px;font-size:10px">Contratista<br>${esc(ctProv(k)||'')}</div><div style="flex:1;border-top:1px solid #1d1d1b;padding-top:4px;font-size:10px">Dirección de obra<br>${nuvo?'Nuvó Constructores':esc(s.titular||'')}</div></div>
+  <div style="border-top:2px solid #227380;margin:14px 18px 0;padding:8px 0 12px;font-size:9px;color:#5b5b5b">Importes en ${cur}. ${c.estado==='Borrador'?'<b>BORRADOR — no válido para pago.</b>':''}</div></div>`;
+}
+
+Object.assign(A,{
+  ctnew:e=>openForm('contratos',null,{proyectoId:e.p,moneda:(byId('proyectos',e.p)||{}).moneda||S().principal}),
+  ctopen:e=>{U.sub.ct=e.id;render()},
+  ctclose:()=>{U.sub.ct=null;render()},
+  ctitem:e=>ctItemForm(e.id,null,e.t),
+  ctiedit:e=>ctItemForm(e.id,e.i),
+  ctisave:e=>ctItemSave(e.id,e.i),
+  ctidel:e=>{const k=byId('contratos',e.id);if(ctCerts(k).some(c=>(c.av||{})[e.i])){toast('Ese ítem ya tiene avance certificado: no se puede quitar');return}k.items=ctItems(k).filter(x=>x.id!==e.i);persist();closeModal();render()},
+  ctfrom:e=>ctFrom(e.id),
+  ctfromrb:e=>{const k=byId('contratos',e.id),r=$('#cf_r').value,cp=$('#cf_p').checked;const its=live('presupuestoObra').filter(i=>i.proyectoId===k.proyectoId&&i.rubro===r);if(!k.items)k.items=[];its.forEach(i=>k.items.push({id:uid(),tipo:'Original',codigo:i.codigo||'',descripcion:i.concepto,unidad:i.unidad||'',cantidad:+i.cantidad||0,pu:cp?+i.pu||0:0,importe:cp?+i.importe||0:0}));if(!k.rubro)k.rubro=r;persist();closeModal();toast(its.length+' ítems agregados ✔'+(cp?'':' · cargá los precios'));render()},
+  ctfromxl:e=>{const k=byId('contratos',e.id),res=parseBudget(splitRows($('#cf_t').value||''));if(!res||!res.items.length){toast('No encontré filas: incluí la fila de encabezados');return}if(!k.items)k.items=[];res.items.forEach(i=>k.items.push({id:uid(),tipo:'Original',codigo:i.codigo,descripcion:i.concepto,unidad:i.unidad,cantidad:i.cantidad,pu:i.pu,importe:i.importe}));persist();closeModal();toast(res.items.length+' ítems agregados ✔');render()},
+  ctcert:e=>ctCertForm(e.id,e.c),
+  ctcsave:()=>ctCertSave(),
+  ctcdel:e=>{byId('certificados',e.id).del=true;persist();closeModal();toast('Certificado a la papelera');render()},
+  ctcview:e=>{const c=byId('certificados',e.id);modal(`<h2>Certificado N° ${c.numero}</h2><p class="sm mut">Tocá “Imprimir o guardar PDF” y elegí “Guardar como PDF”.</p>${certDocHTML(c)}<div class="acts"><button class="btn" data-a="close">Cerrar</button><button class="btn p" data-a="printrep">Imprimir o guardar PDF</button></div>`,1)},
+  ctpay:e=>{const c=byId('certificados',e.id),k=byId('contratos',c.contratoId);ctPayAsk('Pago del certificado N°'+c.numero,'Neto a pagar a '+esc(ctProv(k)||'el contratista')+': <b>'+money(c.neto,k.moneda)+'</b>','ctpaygo',c.id,c.neto,k.moneda)},
+  ctpaygo:e=>{const c=byId('certificados',e.id),k=byId('contratos',c.contratoId),v=cpVals();if(!(v.imp>0)){toast('Importe inválido');return}ctMov(k,'Certificado N°'+c.numero+' — '+k.nombre,'Certificado de obra',v.imp,{fecha:v.fecha,comprobante:v.comprobante,certId:c.id});c.estado='Pagado';persist();closeModal();toast('Pago registrado ✔');render()},
+  ctpayant:e=>{const k=byId('contratos',e.id);ctPayAsk('Pago del anticipo','Anticipo del '+(+k.anticipoPct)+'% del contrato original: <b>'+money(ctAntTotal(k),k.moneda)+'</b>. Se va descontando de cada certificado.','ctpayantgo',k.id,Math.max(0,ctAntTotal(k)-ctAntPagado(k)),k.moneda)},
+  ctpayantgo:e=>{const k=byId('contratos',e.id),v=cpVals();if(!(v.imp>0)){toast('Importe inválido');return}ctMov(k,'Anticipo — '+k.nombre,'Anticipo de contrato',v.imp,{fecha:v.fecha,comprobante:v.comprobante});persist();closeModal();toast('Anticipo registrado ✔');render()},
+  ctpayfr:e=>{const k=byId('contratos',e.id);ctPayAsk('Devolución del fondo de reparo','Fondo retenido pendiente de devolver: <b>'+money(ctFondoRet(k)-ctFondoDev(k),k.moneda)+'</b>','ctpayfrgo',k.id,ctFondoRet(k)-ctFondoDev(k),k.moneda)},
+  ctpayfrgo:e=>{const k=byId('contratos',e.id),v=cpVals();if(!(v.imp>0)){toast('Importe inválido');return}ctMov(k,'Devolución fondo de reparo — '+k.nombre,'Devolución fondo de reparo',v.imp,{fecha:v.fecha,comprobante:v.comprobante});persist();closeModal();toast('Devolución registrada ✔');render()}
+});
+document.addEventListener('input',ev=>{if(ev.target&&ev.target.classList&&ev.target.classList.contains('ccav'))ctCalc()});
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.ccfull');if(b){const i=document.querySelector('.ccav[data-i="'+b.dataset.i+'"]');if(i){i.value=100;ctCalc()}}});
+
+A.ctcert=(e=>{const k=byId('contratos',e.id),cs=ctCerts(k),l=cs[cs.length-1];if(!e.c&&l&&l.estado==='Borrador'){toast('El certificado N°'+l.numero+' está en borrador: terminalo primero');ctCertForm(e.id,l.id);return}ctCertForm(e.id,e.c)});
+const _notifs0=notifs;notifs=function(){const o=_notifs0();live('certificados').filter(c=>c.estado==='Aprobado').forEach(c=>{const k=byId('contratos',c.contratoId);if(k&&!k.del)o.push({k:'proyectos',txt:'Certificado por pagar: '+c.concepto,sub:money(c.neto,c.moneda)})});return o};
 
 const h0=(location.hash||'').slice(1);if(NAV.some(n=>n[0]===h0)||h0==='papelera')U.view=h0;
 render();
