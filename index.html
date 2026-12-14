@@ -541,17 +541,18 @@ function vProyecto(id){
   const tab=U.sub.tab||'resumen',E=S().etapas;
   const tk=live('tareas').filter(t=>t.proyectoId===id),vs=live('visitas').filter(v=>v.proyectoId===id).sort((a,b)=>b.fecha.localeCompare(a.fecha)),dc=live('documentos').filter(d=>d.proyectoId===id),cp=live('compras').filter(c=>c.proyectoId===id),mv=live('movimientos').filter(m=>m.proyectoId===id);
   const cur=p.moneda||S().principal,cob=mv.filter(m=>m.tipo==='Ingreso'&&m.estado==='Finalizado'&&m.moneda===cur).reduce((a,m)=>a+m.importe,0),gas=mv.filter(m=>m.tipo==='Gasto'&&m.moneda===cur).reduce((a,m)=>a+m.importe,0)+cp.filter(c=>c.moneda===cur&&c.estado==='Abonado').reduce((a,c)=>a+c.importe,0);
-  let body='';
+  let body='';const CO=costos(p);
   if(tab==='resumen')body=`<div class="card" style="margin-bottom:14px"><div class="row"><div><h3>Etapa y avance del proyecto</h3><small class="mut">Tocá cualquier etapa para actualizar en qué fase se encuentra</small></div><span class="pill warn">Etapa actual: ${esc(E[p.etapa])}</span></div><div class="stages" style="margin-top:12px">${E.map((e,i)=>`<button class="stg ${i<p.etapa?'done':i===p.etapa?'cur':''}" data-a="setstage" data-id="${id}" data-v="${i}">${i<p.etapa?'✓ ':i===p.etapa?'<small class="warn-t">ACTUAL</small><br>':(i+1)+' '}<b>${esc(e)}</b></button>`).join('')}</div></div>
    <div class="grid g2"><div class="card"><div class="row"><h3>Datos principales</h3><button class="btn s" data-a="edit" data-c="proyectos" data-id="${id}">Editar datos →</button></div><div class="dl" style="margin-top:12px">${[['Cliente',nm('clientes',p.clienteId)],['Tipología',p.tipologia],['Responsable',nm('equipo',p.responsableId)],['Superficie',p.superficie?p.superficie+' m²':'—'],['Inicio / Entrega',fd(p.inicio)+' → '+fd(p.entrega)],['Ubicación',p.ubicacion]].map(([l,v])=>`<div><label>${l}</label><b>${esc(v||'—')}</b></div>`).join('')}</div><p class="sm mut" style="margin-top:12px"><b>Descripción:</b><br>${esc(p.descripcion||'—')}</p></div>
-   <div class="card"><div class="row"><h3>Estado económico (${cur})</h3><button class="btn s" data-a="tab" data-v="fin">Ver Finanzas →</button></div><div class="dl" style="grid-template-columns:1fr 1fr;margin-top:12px">${[['Honorarios',money(p.honorarios||0,cur)],['Cobrado',money(cob,cur)],['Saldo por cobrar',money((p.honorarios||0)-cob,cur)],['Gastos / compras',money(gas,cur)]].map(([l,v])=>`<div><label>${l}</label><b>${v}</b></div>`).join('')}</div></div></div>
+   <div class="card"><div class="row"><h3>Estado económico (${cur})</h3><button class="btn s" data-a="tab" data-v="fin">Ver Finanzas →</button></div><div class="dl" style="grid-template-columns:1fr 1fr;margin-top:12px">${[['Honorarios',money(p.honorarios||0,cur)],['Cobrado',money(cob,cur)],['Saldo por cobrar',money((p.honorarios||0)-cob,cur)],['Gastos / compras',money(gas,cur)]].concat(CO.tot.pre?[['Costo presupuestado',money(CO.tot.pre,cur)],['Costo comprometido',money(CO.tot.com,cur)+' ('+semaf(CO.tot.pre,CO.tot.com).txt+')']]:[]).map(([l,v])=>`<div><label>${l}</label><b>${v}</b></div>`).join('')}</div></div></div>
    <div class="card" style="margin-top:14px"><div class="row"><h3>Comentarios del proyecto y menciones (@Nombre)</h3></div><div style="margin:8px 0">${live('equipo').map(e=>`<span class="chip" data-a="mention" data-n="${esc(e.nombre)}">@${esc(e.nombre)}</span>`).join('')}</div><textarea class="n" id="cm" style="min-height:70px" placeholder="Escribí un comentario o actualización…"></textarea><div class="acts"><button class="btn p s" data-a="comment" data-id="${id}">Publicar</button></div>${(p.comentarios||[]).slice().reverse().map(c=>`<div style="border-top:1px solid var(--line);padding:8px 0"><small class="mut">${esc(c.autor)} · ${fd(c.fecha)}</small><div>${esc(c.txt)}</div></div>`).join('')||'<p class="mut sm">Aún no hay comentarios.</p>'}</div>`;
   if(tab==='tareas')body=taskTable(tk,{proyectoId:id});
+  if(tab==='costos')body=costosHTML(p);
   if(tab==='visitas')body=`<div class="card"><div class="row"><h2>Visitas y bitácora (${vs.length})</h2><button class="btn p s" data-a="newvis" data-p="${id}">+ Agendar visita</button></div>${vs.map(v=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="visitas" data-id="${v.id}"><div><b>${esc(v.titulo)}</b><br><small class="mut">${fd(v.fecha)} · ${v.hora||''} hs ${esc(v.notas||'')}</small></div>${pill(v.estado)}</div>`).join('')||'<p class="mut">Sin visitas.</p>'}</div>`;
   if(tab==='docs')body=`<div class="card"><div class="row"><h2>Documentación y entregas (${dc.length})</h2><button class="btn p s" data-a="newin" data-c="documentos" data-p="${id}">+ Subir</button></div>${dc.map(d=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="documentos" data-id="${d.id}"><div><b>${esc(d.titulo)}</b><br><small class="mut">${esc(d.categoria||'')} · ${esc(d.rev||'')}</small></div>${pill(d.estado)}</div>`).join('')||'<p class="mut">Sin documentos.</p>'}</div>`;
   if(tab==='compras')body=`<div class="card"><div class="row"><h2>Compras (${cp.length})</h2><button class="btn p s" data-a="newin" data-c="compras" data-p="${id}">+ Nueva compra</button></div>${cp.map(c=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="compras" data-id="${c.id}"><div><b>${esc(c.concepto)}</b><br><small class="mut">${esc(nm('proveedores',c.proveedorId))} · ${fd(c.fecha)}</small></div><div>${pill(c.estado)} <b>${money(c.importe,c.moneda)}</b></div></div>`).join('')||'<p class="mut">Sin compras.</p>'}</div>`;
-  if(tab==='fin')body=finCuentaHTML(p)+`<div class="card"><div class="row"><h2>Finanzas (${mv.length})</h2><button class="btn p s" data-a="newin" data-c="movimientos" data-p="${id}">+ Registrar movimiento</button></div>${mv.map(m=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="movimientos" data-id="${m.id}"><div><b>${esc(m.concepto)}</b><br><small class="mut">${fd(m.fecha)} · ${esc(m.comprobante||'')}${m.link?` · <a data-a="nop" href="${esc(m.link)}" target="_blank" rel="noopener">comprobante ↗</a>`:''}${m.adjuntoEstado==='Pendiente'?' · 📎 subiendo a Drive…':''}</small></div><div>${pill(m.estado)} <b class="${m.tipo==='Gasto'?'bad-t':'ok-t'}">${m.tipo==='Gasto'?'−':'+'}${money(m.importe,m.moneda)}</b></div></div>`).join('')||'<p class="mut">Sin movimientos.</p>'}</div>`;
-  const tabs=[['resumen','Resumen general'],['tareas','Tareas ('+tk.length+')'],['visitas','Visitas y bitácora ('+vs.length+')'],['docs','Documentos ('+dc.length+')'],['compras','Compras ('+cp.length+')'],['fin','Finanzas ('+mv.length+')']];
+  if(tab==='fin')body=finCuentaHTML(p)+`<div class="card"><div class="row"><h2>Finanzas (${mv.length})</h2><button class="btn p s" data-a="newin" data-c="movimientos" data-p="${id}">+ Registrar movimiento</button></div>${mv.map(m=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="movimientos" data-id="${m.id}"><div><b>${esc(m.concepto)}</b><br><small class="mut">${fd(m.fecha)}${m.tipo==='Gasto'?' · '+(m.rubro?esc(m.rubro):'<span class="warn-t">sin rubro</span>'):''} · ${esc(m.comprobante||'')}${m.link?` · <a data-a="nop" href="${esc(m.link)}" target="_blank" rel="noopener">comprobante ↗</a>`:''}${m.adjuntoEstado==='Pendiente'?' · 📎 subiendo a Drive…':''}</small></div><div>${pill(m.estado)} <b class="${m.tipo==='Gasto'?'bad-t':'ok-t'}">${m.tipo==='Gasto'?'−':'+'}${money(m.importe,m.moneda)}</b></div></div>`).join('')||'<p class="mut">Sin movimientos.</p>'}</div>`;
+  const tabs=[['resumen','Resumen general'],['tareas','Tareas ('+tk.length+')'],['visitas','Visitas y bitácora ('+vs.length+')'],['docs','Documentos ('+dc.length+')'],['compras','Compras ('+cp.length+')'],['fin','Finanzas ('+mv.length+')'],['costos','Costos por rubro'+(CO.sin.length?' ⚠'+CO.sin.length:'')]];
   return `<div class="head"><button class="btn" data-a="back">← Volver a Proyectos</button><div class="row" style="gap:8px;flex-wrap:wrap"><select data-a="pstate" data-id="${id}">${OPT.pstate.map(o=>`<option ${p.estado===o?'selected':''}>${o}</option>`).join('')}</select><button class="btn" data-a="gproj" data-id="${id}">Cronograma</button><button class="btn g" data-a="report" data-id="${id}">Reporte para el cliente</button><button class="btn g" data-a="repcli" data-id="${id}">Estado de cuenta (PDF)</button><button class="btn" data-a="cover" data-id="${id}">Portada</button><button class="btn" data-a="edit" data-c="proyectos" data-id="${id}">Editar proyecto</button><button class="btn d" data-a="del" data-c="proyectos" data-id="${id}">Papelera</button></div></div>
   <div class="cover" style="${p.portada?`background-image:url(${p.portada})`:''}"><button class="btn" data-a="cover" data-id="${id}">Cambiar portada</button></div>
   <div class="card" style="margin-bottom:14px"><span class="pill warn">${esc(p.codigo)}</span> <span class="pill">${esc(p.tipologia||'')}</span> <span class="pill">Responsable: ${esc(nm('equipo',p.responsableId))}</span> ${pill(p.estado)}<div class="row"><div><h1>${esc(p.nombre)}</h1><small class="mut">Cliente: <b>${esc(nm('clientes',p.clienteId))}</b> · ${esc(p.ubicacion||'')} · ${p.superficie||'—'} m²</small></div>${p.drive?`<a class="btn" href="${esc(p.drive)}" target="_blank" rel="noopener">Abrir carpeta Drive ↗</a>`:''}</div></div>
@@ -632,7 +633,7 @@ function vFin(){
   `<div class="grid g3" style="margin-bottom:14px"><div class="card"><small class="mut">Honorarios cobrados (${cur})</small><div class="kpi n ok-t" style="font-size:28px;font-weight:600">${money(ft.cob,cur)}</div></div><div class="card"><small class="mut">Facturado / pendiente (${cur})</small><div class="warn-t" style="font-size:28px;font-weight:600">${money(ft.pen,cur)}</div></div><div class="card"><small class="mut">Gastos y asesores (${cur})</small><div class="bad-t" style="font-size:28px;font-weight:600">${money(ft.gas,cur)}</div></div></div>
   <div class="card" style="margin-bottom:14px"><h3>Reparto del período (${cur})</h3><div class="split"><i style="width:${ft.cob/tot*100}%;background:var(--ok)"></i><i style="width:${ft.pen/tot*100}%;background:var(--ac)"></i><i style="width:${ft.gas/tot*100}%;background:var(--bad)"></i></div><small class="mut">● Cobrado ${Math.round(ft.cob/tot*100)}% · ● Pendiente ${Math.round(ft.pen/tot*100)}% · ● Gastos ${Math.round(ft.gas/tot*100)}%</small></div>
   <div class="tools"><input data-a="q" data-k="mv" value="${esc(q)}" placeholder="Buscar por concepto, código de obra, categoría o comprobante…">${selOf('mv_t','Tipo',OPT.mtipo)}${selOf('mv_e','Estado',OPT.mstate)}${perSel('mv')}${ioBtns('movimientos')}</div>
-  <div class="card"><h2>Movimientos en ${cur} (${rows.length})</h2><table><tr><th>Fecha</th><th>Concepto</th><th>Proyecto</th><th>Estado</th><th style="text-align:right">Importe</th><th></th></tr>${rows.map(m=>`<tr class="cl" data-a="edit" data-c="movimientos" data-id="${m.id}"><td>${fd(m.fecha)}</td><td><b>${esc(m.concepto)}</b><br><small class="mut">${esc(m.categoria||'')} · ${esc(m.comprobante||'')}${m.link?` · <a data-a="nop" href="${esc(m.link)}" target="_blank" rel="noopener">comprobante ↗</a>`:''}${m.adjuntoEstado==='Pendiente'?' · 📎 subiendo a Drive…':''}</small></td><td>${esc(nm('proyectos',m.proyectoId))}</td><td>${pill(m.estado)}</td><td style="text-align:right"><b class="${m.tipo==='Gasto'?'bad-t':'ok-t'}">${m.tipo==='Gasto'?'−':'+'}${money(m.importe,m.moneda)}</b></td><td>${m.tipo==='Ingreso'&&m.estado!=='Finalizado'?`<button class="btn s" data-a="cobrar" data-id="${m.id}">Marcar cobrado</button>`:''}</td></tr>`).join('')||'<tr><td class="mut">Sin movimientos.</td></tr>'}</table></div>`;
+  <div class="card"><h2>Movimientos en ${cur} (${rows.length})</h2><table><tr><th>Fecha</th><th>Concepto</th><th>Proyecto</th><th>Estado</th><th style="text-align:right">Importe</th><th></th></tr>${rows.map(m=>`<tr class="cl" data-a="edit" data-c="movimientos" data-id="${m.id}"><td>${fd(m.fecha)}</td><td><b>${esc(m.concepto)}</b><br><small class="mut">${esc(m.categoria||'')}${m.rubro?' · '+esc(m.rubro):''} · ${esc(m.comprobante||'')}${m.link?` · <a data-a="nop" href="${esc(m.link)}" target="_blank" rel="noopener">comprobante ↗</a>`:''}${m.adjuntoEstado==='Pendiente'?' · 📎 subiendo a Drive…':''}</small></td><td>${esc(nm('proyectos',m.proyectoId))}</td><td>${pill(m.estado)}</td><td style="text-align:right"><b class="${m.tipo==='Gasto'?'bad-t':'ok-t'}">${m.tipo==='Gasto'?'−':'+'}${money(m.importe,m.moneda)}</b></td><td>${m.tipo==='Ingreso'&&m.estado!=='Finalizado'?`<button class="btn s" data-a="cobrar" data-id="${m.id}">Marcar cobrado</button>`:''}</td></tr>`).join('')||'<tr><td class="mut">Sin movimientos.</td></tr>'}</table></div>`;
 }
 function vEquipo(){
   const rows=live('equipo');
@@ -654,6 +655,7 @@ function fieldHTML(c,[k,l,t,o,full],v){
   else if(t==='area')inp=`<textarea id="${id}" rows="3">${esc(v)}</textarea>`;
   else if(t==='sel')inp=`<select id="${id}">${o.map(x=>`<option ${v===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
   else if(t==='list'){const L=S()[o].slice();if(v&&!L.includes(v))L.push(v);inp=`<select id="${id}">${L.map(x=>`<option ${v===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}
+  else if(t==='rubro'){const pid=(window.__fpid||'');inp=`<select id="${id}">${rbOptions(pid,v,c!=='presupuestoObra')}</select>`}
   else if(t==='mon')inp=`<select id="${id}">${S().monedas.map(x=>`<option ${v===x?'selected':''}>${x}</option>`).join('')}</select>`;
   else if(t==='etapa')inp=`<select id="${id}">${S().etapas.map((x,i)=>`<option value="${i}" ${+v===i?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
   else if(t==='ref')inp=`<select id="${id}"><option value="">— Sin asignar —</option>${live(o).filter(x=>!(o==='tareas'&&x.id===window.__fid)).map(x=>`<option value="${x.id}" ${v===x.id?'selected':''}>${esc(o==='proyectos'?x.codigo+' · '+x.nombre:o==='tareas'?nm('proyectos',x.proyectoId)+' · '+x.titulo:x.nombre||x.titulo)}</option>`).join('')}</select>`;
@@ -661,7 +663,7 @@ function fieldHTML(c,[k,l,t,o,full],v){
 }
 function openForm(c,id,pf){
   window.__fid=id||'';
-  const sch=SCH[c],rec=id?byId(c,id):Object.assign({},DEF[c](),pf||{});
+  const sch=SCH[c],rec=id?byId(c,id):Object.assign({},DEF[c](),pf||{});window.__fpid=rec.proyectoId||'';
   modal(`<h2>${id?'Editar':'Nuevo'} ${sch.t}</h2><div class="f">${sch.f.map(f=>fieldHTML(c,f,rec[f[0]])).join('')}</div><div class="acts">${id?`<button class="btn d" data-a="del" data-c="${c}" data-id="${id}">Mover a papelera</button>`:''}<button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="saveform" data-c="${c}" data-id="${id||''}">Guardar</button></div>`);
 }
 function saveForm(c,id){
@@ -678,6 +680,7 @@ function saveForm(c,id){
     }else if(!rec.inicio&&rec.vence&&rec.duracion>0)rec.inicio=addDays(rec.vence,-(rec.duracion-1));
     else if(rec.inicio&&rec.vence&&!rec.duracion&&rec.vence>=rec.inicio)rec.duracion=dDiff(rec.inicio,rec.vence)+1;
   }
+  if(c==='presupuestoObra'&&+rec.cantidad>0&&+rec.pu>0)rec.importe=Math.round(rec.cantidad*rec.pu*100)/100;
   if(!id)D[c].push(rec);
   if(c==='tareas')reschedule();
   if(c==='tareas'&&rec.estado==='Completada')rec.completada=today();
@@ -693,7 +696,7 @@ function openSettings(){
   <div><label>Logo (imagen)</label><input type="file" accept="image/*" id="s_logo"></div><div><label>Imagen de portada</label><input type="file" accept="image/*" id="s_portada"></div></div>
   <h3 style="margin:18px 0 8px">2. Monedas</h3><div class="f"><div><label>Monedas (separadas por coma, la primera es la principal)</label><input id="s_monedas" value="${esc(s.monedas.join(', '))}"></div><div><label>País / zona horaria</label><input id="s_pais" value="${esc(s.pais)}"></div></div>
   <h3 style="margin:18px 0 8px">3. Apariencia</h3><div class="f"><div><label>Modo de pantalla</label><select id="s_tema"><option value="claro" ${s.tema==='claro'?'selected':''}>Claro</option><option value="oscuro" ${s.tema==='oscuro'?'selected':''}>Oscuro</option></select></div><div><label>Color de acento</label><div class="sw">${['#e8a21c','#1f8fd1','#13a56a','#d6334f','#7a4fd1','#e2662b'].map(c=>`<button data-a="accent" data-v="${c}" style="background:${c};${s.acento===c?'outline:3px solid var(--ink)':''}"></button>`).join('')}</div></div></div>
-  <h3 style="margin:18px 0 8px">4. Listas personalizables (una por línea)</h3><div class="f"><div class="full"><label>Etapas del proyecto (definen el Kanban y el avance)</label><textarea id="s_etapas" rows="5">${esc(s.etapas.join('\n'))}</textarea></div><div><label>Tipologías</label><textarea id="s_tipologias" rows="5">${esc(s.tipologias.join('\n'))}</textarea></div><div><label>Tipos de comitente</label><textarea id="s_tiposCliente" rows="5">${esc(s.tiposCliente.join('\n'))}</textarea></div><div><label>Rubros de proveedores</label><textarea id="s_rubros" rows="5">${esc(s.rubros.join('\n'))}</textarea></div><div><label>Categorías de documentos</label><textarea id="s_catDoc" rows="5">${esc(s.catDoc.join('\n'))}</textarea></div></div>
+  <h3 style="margin:18px 0 8px">4. Listas personalizables (una por línea)</h3><div class="f"><div class="full"><label>Etapas del proyecto (definen el Kanban y el avance)</label><textarea id="s_etapas" rows="5">${esc(s.etapas.join('\n'))}</textarea></div><div><label>Tipologías</label><textarea id="s_tipologias" rows="5">${esc(s.tipologias.join('\n'))}</textarea></div><div><label>Tipos de comitente</label><textarea id="s_tiposCliente" rows="5">${esc(s.tiposCliente.join('\n'))}</textarea></div><div><label>Rubros de proveedores</label><textarea id="s_rubros" rows="5">${esc(s.rubros.join('\n'))}</textarea></div><div><label>Categorías de documentos</label><textarea id="s_catDoc" rows="5">${esc(s.catDoc.join('\n'))}</textarea></div><div class="full"><label>Rubros del presupuesto de obra (control de costos)</label><textarea id="s_rubrosObra" rows="6">${esc((s.rubrosObra||rubros22()).join('\n'))}</textarea></div></div>
   <h3 style="margin:18px 0 8px">5. Datos</h3><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class="btn" data-a="backup">⭳ Exportar copia (JSON)</button><button class="btn" data-a="restorebk">⭱ Restaurar copia</button><button class="btn" data-a="publish">☁ Guardar versión en la nube</button><button class="btn d" data-a="wipe">Vaciar datos de ejemplo</button></div>
   <p class="sm mut">Los cambios se guardan automáticamente en este navegador. “Guardar versión en la nube” los incorpora a la página publicada para verlos desde otros dispositivos.</p>
   ${STANDALONE?`<h3 style="margin:18px 0 8px">6. Sincronización con Google Sheet</h3><div class="f"><div class="full"><label>Dirección del script (termina en /exec)</label><input id="sy_url" value="${esc(SYN.cfg.url||'')}"></div><div class="full"><label>Clave</label><input id="sy_tok" type="password" value="${esc(SYN.cfg.token||'')}"></div></div><div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-a="syncsave">☁ Guardar y sincronizar ahora</button></div><p class="sm mut">Sincroniza solo Nuvó (el espacio Arq. Paladino se respalda cifrado). Dirección y clave quedan guardadas solo en este dispositivo.</p>`:''}
@@ -706,7 +709,7 @@ async function saveSettings(){
   const s=S();
   s.estudio=$('#s_estudio').value||s.estudio;s.titular=$('#s_titular').value;s.matricula=$('#s_matricula').value;s.subtitulo=$('#s_subtitulo').value;s.pais=$('#s_pais').value;s.tema=$('#s_tema').value;
   const mo=$('#s_monedas').value.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);if(mo.length){s.monedas=mo;s.principal=mo[0]}
-  ['etapas','tipologias','tiposCliente','rubros','catDoc'].forEach(k=>{const l=lines('s_'+k);if(l.length)s[k]=l});
+  ['etapas','tipologias','tiposCliente','rubros','catDoc','rubrosObra'].forEach(k=>{const l=lines('s_'+k);if(l.length)s[k]=l});
   const lf=$('#s_logo').files[0],pf=$('#s_portada').files[0];
   if(lf){const d=await fileToData(lf,200);if(d)s.logo=d}
   if(pf){const d=await fileToData(pf,1400);if(d)s.portada=d}
@@ -1145,7 +1148,8 @@ SYNC_C.push('presupuestos');
 SCH.tareas.f.splice(3,0,['asignado','Quién la realiza (DP / TS / ambos)','sel',['DP','TS','Ambos','Indistinto']]);
 const WHO=['DP','TS','Ambos','Indistinto'];
 const whoOK=(t,w)=>!w||t.asignado===w||((w==='DP'||w==='TS')&&(t.asignado==='Ambos'||t.asignado==='Indistinto'));
-function ensureD(x){if(x&&!x.presupuestos)x.presupuestos=[];return x}
+function rubros22(){return ['Trabajos preliminares','Movimiento de suelos','Fundaciones','Estructura de hormigón armado','Mampostería','Aislaciones','Techos y cubiertas','Contrapisos y carpetas','Revoques','Cielorrasos','Solados y zócalos','Revestimientos','Carpinterías','Herrería','Vidrios','Pinturas','Instalación sanitaria','Instalación eléctrica','Instalación de gas','Climatización','Equipamiento','Trabajos finales y limpieza']}
+function ensureD(x){if(x&&!x.presupuestos)x.presupuestos=[];if(x&&!x.presupuestoObra)x.presupuestoObra=[];if(x&&x.settings&&!(x.settings.rubrosObra&&x.settings.rubrosObra.length))x.settings.rubrosObra=rubros22();return x}
 
 /* --- Vista: nueva (barra inferior + tarjetas) o clásica --- */
 const VM=()=>{try{const v=localStorage.getItem('ui_vista');if(v==='nueva'||v==='clasica')return v}catch(e){}return innerWidth<=700?'nueva':'clasica'};
@@ -1210,7 +1214,7 @@ function openQuick(o){
   try{if(!pid)pid=localStorage.getItem('qc_obra')||''}catch(e){}
   if(!pj.some(p=>p.id===pid))pid=pj[0].id;
   const sub=QSUBS.some(x=>x[0]===o.sub)?o.sub:(o.tipo==='Gasto'?'Compra de materiales':'Cobro'),tipo=QSUBS.find(x=>x[0]===sub)[1];
-  window.__qc={tipo,sub,touched:!!o.concepto,file:null};
+  window.__qc={tipo,sub,touched:!!o.concepto,file:null,rbTouched:false};
   modal(`<h2>Cargar movimiento</h2>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">${QSUBS.map(x=>`<button class="btn qt ${x[0]===sub?'p':''}" data-a="qctipo" data-v="${x[0]}" style="padding:12px">${x[2]}</button>`).join('')}</div>
   <div class="f"><div class="full"><label>Obra</label><select id="qc_obra">${pj.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select></div>
@@ -1219,6 +1223,7 @@ function openQuick(o){
   <div class="full" id="qc_clw"><label>Aplica a</label><select id="qc_cl"><option ${o.clase!=='Adicional'?'selected':''}>Presupuesto</option><option ${o.clase==='Adicional'?'selected':''}>Adicional</option></select></div>
   <div class="full" id="qc_prw"><label>Proveedor</label><input id="qc_prv" list="qc_prl" autocomplete="off"><datalist id="qc_prl">${live('proveedores').map(r=>`<option value="${esc(r.nombre)}">`).join('')}</datalist></div>
   <div class="full"><label>Concepto</label><input id="qc_con" value="${esc(o.concepto||'')}"></div>
+  <div class="full" id="qc_rbw"><label>Rubro de obra</label><select id="qc_rb"></select><small id="qc_rbh" class="mut"></small></div>
   <div><label>Fecha</label><input id="qc_fec" type="date" value="${today()}"></div>
   <div><label>Comprobante (nº de operación)</label><input id="qc_cmp"></div>
   <div class="full"><label>Comprobante (imagen o PDF)</label><div id="qc_zone" tabindex="0" style="border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;font-size:13px">Pegá acá la captura o foto (Ctrl+V en la compu, o mantené apretado en el celu), arrastrala, o<br><label class="btn s" style="margin-top:8px;display:inline-block">Elegir archivo o sacar foto<input id="qc_file" type="file" accept="image/*,application/pdf" hidden></label></div><div id="qc_prev"></div><div id="qc_ocr" class="sm mut" style="margin-top:6px"></div></div>
@@ -1234,6 +1239,8 @@ function qcSync(resetMon){
   const ing=q.tipo==='Ingreso';
   $('#qc_clw').style.display=ing?'':'none';
   $('#qc_prw').style.display=(q.sub==='Compra de materiales'||q.sub==='Pago a proveedor')?'':'none';
+  $('#qc_rbw').style.display=ing?'none':'';
+  if(!ing)qcRubro(resetMon);
   if(!q.touched){
     const n=p?live('movimientos').filter(m=>m.proyectoId===p.id&&m.tipo==='Ingreso').length+1:1;
     $('#qc_con').value=ing?'Pago N°'+n+' — Pago a cuenta del '+($('#qc_cl').value==='Adicional'?'adicional':'presupuesto'):q.sub;
@@ -1247,13 +1254,23 @@ function qcSave(){
   const prv=(($('#qc_prv')||{}).value||'').trim();
   const rec={id:uid(),concepto:($('#qc_con').value.trim()||(ing?'Pago a cuenta':q.sub))+(!ing&&prv?' · '+prv:''),tipo:q.tipo,fecha:$('#qc_fec').value||today(),proyectoId:pid,clienteId:ing?(p.clienteId||''):'',categoria:ing?(ad?'Pago de adicional':'Pago del cliente'):q.sub,comprobante:$('#qc_cmp').value.trim(),link:$('#qc_lnk').value.trim(),importe:imp,moneda:$('#qc_mon').value,estado:'Finalizado'};
   if(prv&&!ing)rec.proveedor=prv;
+  if(!ing&&$('#qc_rb')&&$('#qc_rb').value)rec.rubro=$('#qc_rb').value;
   D.movimientos.push(rec);
   qcQueue(rec,p);
   try{localStorage.setItem('qc_obra',pid)}catch(e){}
   persist();closeModal();toast((ing?'Cobro':'Gasto')+' guardado ✔');render();
 }
 document.addEventListener('change',ev=>{const id=ev.target&&ev.target.id;if(id==='qc_obra'||id==='qc_cl')qcSync(id==='qc_obra')});
-document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='qc_con'&&window.__qc)window.__qc.touched=true});
+document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='qc_con'&&window.__qc)window.__qc.touched=true;if(ev.target&&(ev.target.id==='qc_con'||ev.target.id==='qc_prv')&&window.__qc)qcRubro(false)});
+document.addEventListener('change',ev=>{if(ev.target&&ev.target.id==='qc_rb'&&window.__qc){window.__qc.rbTouched=true;const h=$('#qc_rbh');if(h)h.textContent=''}});
+function qcRubro(rebuild){
+  const q=window.__qc,sel=$('#qc_rb');if(!q||!sel)return;const pid=$('#qc_obra').value;
+  if(rebuild||!sel.options.length){const cur=q.rbTouched?sel.value:'';sel.innerHTML=rbOptions(pid,cur,true)}
+  if(q.rbTouched)return;
+  const sg=sugRubro(pid,($('#qc_con')||{}).value||'',($('#qc_prv')||{}).value||'');
+  if(q.sub&&!(($('#qc_con')||{}).value||'').trim()&&!sg.r){sel.value='';return}
+  sel.value=sg.r||'';const h=$('#qc_rbh');if(h)h.textContent=sg.r?'Sugerido '+sg.why+' · podés cambiarlo':'Elegilo para que el gasto cuente en el control de costos';
+}
 
 /* --- Estado de cuenta para el cliente (PDF por impresión) --- */
 function repCliHTML(p){
@@ -1507,6 +1524,233 @@ document.addEventListener('input',ev=>{
   if(el.id==='notes'){D.notas=el.value;persist()}
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeModal();if(ev.key==='Enter'&&ev.target.id&&(ev.target.id==='pw1'||ev.target.id==='pw2'))arqGo()});
+/* ============ Presupuesto de obra por rubro: presupuestado · comprometido · ejecutado · pagado ============ */
+SCH.presupuestoObra={t:'ítem de presupuesto',f:[['concepto','Descripción del ítem','text',1,1],['proyectoId','Proyecto / obra','ref','proyectos'],['rubro','Rubro','rubro'],['codigo','Código (ej. 5.1)','text'],['unidad','Unidad','text'],['cantidad','Cantidad','num'],['pu','Precio unitario','num'],['importe','Importe (si cargás cantidad y precio se calcula solo)','num'],['moneda','Moneda','mon'],['fechaPrecio','Fecha de los precios','date']]};
+DEF.presupuestoObra=()=>({moneda:S().principal,cantidad:0,pu:0,importe:0,rubro:RB_LIST()[0],fechaPrecio:today()});
+SYNC_C.push('presupuestoObra');
+SCH.movimientos.f.push(['rubro','Rubro de obra','rubro']);
+SCH.compras.f.push(['rubro','Rubro de obra','rubro']);
+
+const RB_LIST=()=>{const s=S().rubrosObra;return (s&&s.length)?s:rubros22()};
+const rbIdx=r=>{const i=RB_LIST().indexOf(r);return i<0?999:i};
+const normTxt=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const COMPROMETE=c=>c.estado!=='Cotizado';
+const EJECUTA_C=c=>c.estado==='En obra / Entregado'||c.estado==='Abonado';
+
+/* Lista de rubros para un select: primero los del presupuesto de esa obra, después el resto */
+function rbOptions(pid,v,blank){
+  const used=pid?[...new Set(live('presupuestoObra').filter(i=>i.proyectoId===pid).map(i=>i.rubro).filter(Boolean))].sort((a,b)=>rbIdx(a)-rbIdx(b)):[];
+  const rest=RB_LIST().filter(r=>!used.includes(r));if(v&&!used.includes(v)&&!rest.includes(v))rest.push(v);
+  const o=r=>`<option value="${esc(r)}" ${v===r?'selected':''}>${esc(r)}</option>`;
+  return (blank?`<option value="" ${!v?'selected':''}>— Sin imputar —</option>`:'')+(used.length?`<optgroup label="En el presupuesto de esta obra">${used.map(o).join('')}</optgroup><optgroup label="Otros rubros">${rest.map(o).join('')}</optgroup>`:rest.map(o).join(''));
+}
+
+/* --- Sugerencia de rubro --- */
+const RB_KW={'Trabajos preliminares':['obrador','cartel de obra','replanteo','cerco','bano quimico','volquete','demolic','limpieza de terreno'],'Movimiento de suelos':['excava','relleno','nivelaci','compacta','retroexcav','tosca','tierra'],'Fundaciones':['platea','zapata','pilote','fundaci','suelo cemento','suelo-cemento'],'Estructura de hormigón armado':['hormig','hierro','acero','malla sima','columna','viga','losa','encofr','alambre','h-21','h21','h-17','bomba de hormigon'],'Mampostería':['ladrillo','bloque','mamposter','cemento de albanil','plasticor','mortero','albanil','albanileria'],'Aislaciones':['aislaci','membrana','hidrofugo','ceresita','barrera de vapor','telgopor','lana de vidrio','poliestireno','isolant'],'Techos y cubiertas':['techo','chapa','teja','cubierta','zinguer','canaleta','cumbrera','tirante','cabriada'],'Contrapisos y carpetas':['contrapiso','carpeta','cascote'],'Revoques':['revoque','grueso','fino a la cal','jaharro','enlucido'],'Cielorrasos':['cielorraso','durlock','placa de yeso','suspendido'],'Solados y zócalos':['piso','porcelanato','ceramic','zocalo','solado','mosaico','pastina','klaukol','adhesivo'],'Revestimientos':['revestimiento','azulejo','venecita','piedra'],'Carpinterías':['carpinter','abertura','ventana','puerta','placard','modular','aluminio','pvc'],'Herrería':['herrer','reja','baranda','porton','metalurg','soldad'],'Vidrios':['vidrio','dvh','espejo','templado','laminado'],'Pinturas':['pintur','latex','esmalte','sellador','enduido','impermeabilizante'],'Instalación sanitaria':['sanitari','plomer','agua','cloaca','tanque','grifer','inodoro','bacha','termotanque','desague','pluvial','awaduct','termofusion','caneria'],'Instalación eléctrica':['electric','cable','tablero','termica','disyuntor','tomacorriente','luminaria','llave de luz','caño corrugado','corrugado'],'Instalación de gas':['gasista','calefactor','regulador de gas','instalacion de gas','gas natural','epoxi'],'Climatización':['aire acondicionado','split','climatiz','losa radiante','caldera'],'Equipamiento':['amoblamiento','mesada','equipamiento','anafe','horno','piscina','bomba','filtro'],'Trabajos finales y limpieza':['limpieza final','final de obra','retiro de escombro','limpieza de obra']};
+const STOPR=new Set(['para','con','que','por','una','uno','los','las','del','compra','pago','proveedor','materiales','material','gasto','otro','obra','varios','segun','incluye','tipo','completo','completa']);
+const toks=t=>normTxt(t).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!STOPR.has(w)).map(w=>w.length>5?w.replace(/(es|s)$/,''):w);
+function sugRubro(pid,texto,prov){
+  const L=RB_LIST(),P=normTxt(prov).trim();
+  if(P){
+    const hist=[...live('movimientos'),...live('compras')].filter(m=>m.rubro&&normTxt(m.proveedor||nm('proveedores',m.proveedorId)).trim()===P).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+    const h=hist.find(m=>m.proyectoId===pid)||hist[0];
+    if(h)return {r:h.rubro,why:'mismo proveedor que antes'};
+  }
+  const T=toks(texto+' '+prov);
+  if(pid&&T.length){
+    let best=null,bs=0;
+    live('presupuestoObra').filter(i=>i.proyectoId===pid&&i.rubro).forEach(i=>{const it=new Set(toks(i.concepto));const s=T.filter(w=>it.has(w)).length;if(s>bs){bs=s;best=i}});
+    if(best)return {r:best.rubro,why:'parecido a “'+best.concepto.slice(0,40)+'”'};
+  }
+  const N=normTxt(texto+' '+prov);let br='',bl=0;
+  Object.keys(RB_KW).forEach(r=>{if(!L.includes(r))return;RB_KW[r].forEach(k=>{if(N.includes(k)&&k.length>bl){bl=k.length;br=r}})});
+  if(br)return {r:br,why:'por palabra clave'};
+  const pr=live('proveedores').find(x=>normTxt(x.nombre).trim()===P);
+  if(pr&&L.includes(pr.rubro))return {r:pr.rubro,why:'rubro del proveedor'};
+  return {r:'',why:''};
+}
+
+/* --- Cálculo por rubro --- */
+function costos(p){
+  const cur=p.moneda||S().principal,pid=p.id,R={};
+  const get=r=>R[r]||(R[r]={rubro:r,pre:0,com:0,eje:0,pag:0,items:[],movs:[]});
+  let otra=0;const sin=[];
+  const it=live('presupuestoObra').filter(i=>i.proyectoId===pid);
+  it.forEach(i=>{if(i.moneda!==cur){otra++;return}const x=get(i.rubro||'Sin rubro');x.pre+=+i.importe||0;x.items.push(i)});
+  const add=(o,kind,eje,pag)=>{if(o.moneda!==cur){otra++;return}const v=+o.importe||0;if(!o.rubro)sin.push({o,kind});const x=get(o.rubro||'Sin imputar');x.com+=v;if(eje)x.eje+=v;if(pag)x.pag+=v;x.movs.push({o,kind})};
+  live('movimientos').filter(m=>m.proyectoId===pid&&m.tipo==='Gasto').forEach(m=>add(m,'movimientos',m.estado!=='Pendiente',m.estado==='Finalizado'));
+  live('compras').filter(c=>c.proyectoId===pid&&COMPROMETE(c)).forEach(c=>add(c,'compras',EJECUTA_C(c),c.estado==='Abonado'));
+  const rows=Object.values(R).sort((a,b)=>(a.rubro==='Sin imputar')-(b.rubro==='Sin imputar')||rbIdx(a.rubro)-rbIdx(b.rubro));
+  const tot=rows.reduce((t,x)=>({pre:t.pre+x.pre,com:t.com+x.com,eje:t.eje+x.eje,pag:t.pag+x.pag}),{pre:0,com:0,eje:0,pag:0});
+  return {cur,rows,tot,sin,otra,nItems:it.length};
+}
+const mS=(v,c)=>(v<0?'−':'')+money(Math.abs(v),c);
+function semaf(pre,com){
+  if(!pre&&com>0)return {cls:'bad',txt:'Sin presupuesto',pct:100};
+  if(!pre)return {cls:'',txt:'—',pct:0};
+  const pct=com/pre*100;
+  return pct>100?{cls:'bad',txt:'Excedido '+Math.round(pct-100)+'%',pct}:pct>=90?{cls:'warn',txt:Math.round(pct)+'% usado',pct}:{cls:'ok',txt:Math.round(pct)+'% usado',pct};
+}
+function costosHTML(p){
+  const C=costos(p),cur=C.cur,t=C.tot,ct=cuenta(p),open=U.sub.rx;
+  const k=(l,v,cls,h)=>`<div><label>${l}</label><b class="${cls||''}">${v}</b>${h?`<br><small class="mut">${h}</small>`:''}</div>`;
+  const margen=ct.total-Math.max(t.pre,0),proy=C.rows.reduce((a,x)=>a+Math.max(x.pre,x.com),0);
+  const st=semaf(t.pre,t.com);
+  let h=`<div class="card" style="margin-bottom:14px"><div class="row"><h2>Control de costos por rubro (${cur})</h2><span class="pill ${st.cls}">${st.txt}</span></div>
+  <p class="sm mut" style="margin:4px 0 0">Comprometido: lo encargado o contratado, aunque no se haya pagado. Ejecutado: lo entregado o facturado. Pagado: lo abonado.</p>
+  <div class="dl" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:12px">${k('Presupuesto de costo',money(t.pre,cur))}${k('Comprometido',money(t.com,cur),t.com>t.pre&&t.pre?'bad-t':'')}${k('Ejecutado',money(t.eje,cur))}${k('Pagado',money(t.pag,cur),'ok-t')}${k('Saldo por comprometer',mS(t.pre-t.com,cur),t.pre-t.com<0?'bad-t':'')}${ct.total?k('Margen previsto',mS(margen,cur),margen<0?'bad-t':'ok-t','precio acordado − costo presupuestado')+k('Margen proyectado',mS(ct.total-proy,cur),ct.total-proy<0?'bad-t':'','tomando lo mayor entre presupuesto y comprometido por rubro'):''}</div>
+  <div class="acts" style="justify-content:flex-start;margin-top:12px;flex-wrap:wrap"><button class="btn p s" data-a="rbimp" data-p="${p.id}">⭱ Importar presupuesto (Excel / CSV)</button><button class="btn s" data-a="rbitem" data-p="${p.id}">+ Ítem</button><button class="btn s" data-a="rbtpl">⭳ Plantilla</button>${C.nItems?`<button class="btn s" data-a="rbexp" data-p="${p.id}">⭳ Exportar presupuesto</button>`:''}<button class="btn s" data-a="qcaja" data-p="${p.id}" data-t="Gasto">+ Gasto</button></div>
+  ${C.otra?`<p class="sm warn-t" style="margin-top:8px">${C.otra} registro(s) en otra moneda no se suman acá (la obra está en ${cur}).</p>`:''}</div>`;
+  if(!C.rows.length)return h+`<div class="card"><p class="mut">Todavía no hay presupuesto de costo ni gastos cargados en esta obra. Importá la planilla de cómputo y presupuesto o cargá los ítems a mano.</p></div>`;
+  if(innerWidth<=700)return h+rbCards(p,C)+sinHTML(p,C);
+  h+=`<div class="card" style="margin-bottom:14px"><div style="overflow-x:auto"><table class="rbt" style="white-space:nowrap"><tr><th>Rubro</th><th style="text-align:right">Presupuestado</th><th style="text-align:right">Comprometido</th><th style="text-align:right">Ejecutado</th><th style="text-align:right">Pagado</th><th style="text-align:right">Saldo</th><th style="min-width:120px">Uso</th></tr>`;
+  C.rows.forEach(x=>{
+    const s=semaf(x.pre,x.com),sinImp=x.rubro==='Sin imputar',isOpen=open===x.rubro;
+    h+=`<tr class="cl" data-a="rbopen" data-r="${esc(x.rubro)}" style="${sinImp?'opacity:.85;font-style:italic':''}"><td><b>${isOpen?'▾':'▸'} ${esc(x.rubro)}</b><br><small class="mut">${x.items.length} ítem(s) · ${x.movs.length} gasto(s)</small></td><td style="text-align:right">${money(x.pre,cur)}</td><td style="text-align:right" class="${s.cls==='bad'?'bad-t':''}">${money(x.com,cur)}</td><td style="text-align:right">${money(x.eje,cur)}</td><td style="text-align:right">${money(x.pag,cur)}</td><td style="text-align:right" class="${x.pre-x.com<0?'bad-t':''}">${mS(x.pre-x.com,cur)}</td><td>${sinImp?'<small class="mut">asignalos abajo</small>':`<div class="prog" style="margin:0"><i style="width:${Math.min(100,s.pct)}%;background:${s.cls==='ok'?'var(--ok)':s.cls==='bad'?'var(--bad)':s.cls==='warn'?'#e0a100':'var(--ac)'}"></i></div><small class="${s.cls==='bad'?'bad-t':s.cls==='warn'?'warn-t':'mut'}">${s.txt}</small>`}</td></tr>`;
+    if(isOpen){
+      h+=`<tr><td colspan="7" style="background:var(--bg2,rgba(0,0,0,.03));padding:10px 12px">${x.items.length?`<b class="sm">Ítems del presupuesto</b>${x.items.sort((a,b)=>String(a.codigo||'').localeCompare(String(b.codigo||''),'es',{numeric:true})).map(i=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="presupuestoObra" data-id="${i.id}"><span class="sm">${esc(i.codigo||'')} ${esc(i.concepto)}${i.cantidad?` <small class="mut">· ${(+i.cantidad).toLocaleString('es-AR')} ${esc(i.unidad||'')} × ${money(i.pu,cur)}</small>`:''}</span><b class="sm">${money(i.importe,cur)}</b></div>`).join('')}`:''}
+      ${x.movs.length?`<b class="sm" style="display:block;margin-top:8px">Gastos y compras imputados</b>${x.movs.sort((a,b)=>(b.o.fecha||'').localeCompare(a.o.fecha||'')).map(({o,kind})=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="${kind}" data-id="${o.id}"><span class="sm">${fd(o.fecha)} · ${esc(o.concepto)} <small class="mut">${kind==='compras'?'compra':'movimiento'}</small></span><span class="sm">${pill(o.estado)} <b>${money(o.importe,cur)}</b></span></div>`).join('')}`:''}
+      ${!sinImp?`<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn s" data-a="rbitem" data-p="${p.id}" data-r="${esc(x.rubro)}">+ Ítem en este rubro</button></div>`:''}</td></tr>`;
+    }
+  });
+  const ts=semaf(t.pre,t.com);
+  h+=`<tr style="font-weight:700;border-top:2px solid var(--line)"><td>TOTAL</td><td style="text-align:right">${money(t.pre,cur)}</td><td style="text-align:right">${money(t.com,cur)}</td><td style="text-align:right">${money(t.eje,cur)}</td><td style="text-align:right">${money(t.pag,cur)}</td><td style="text-align:right" class="${t.pre-t.com<0?'bad-t':''}">${mS(t.pre-t.com,cur)}</td><td><small class="${ts.cls==='bad'?'bad-t':ts.cls==='warn'?'warn-t':'mut'}">${ts.txt}</small></td></tr></table></div></div>`;
+  return h+sinHTML(p,C);
+}
+function rbDetail(p,x,cur){
+  const sinImp=x.rubro==='Sin imputar';
+  return `${x.items.length?`<b class="sm">Ítems del presupuesto</b>${x.items.sort((a,b)=>String(a.codigo||'').localeCompare(String(b.codigo||''),'es',{numeric:true})).map(i=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:8px" data-a="edit" data-c="presupuestoObra" data-id="${i.id}"><span class="sm">${esc(i.codigo||'')} ${esc(i.concepto)}${i.cantidad?` <small class="mut">· ${(+i.cantidad).toLocaleString('es-AR')} ${esc(i.unidad||'')} × ${money(i.pu,cur)}</small>`:''}</span><b class="sm" style="white-space:nowrap">${money(i.importe,cur)}</b></div>`).join('')}`:''}
+  ${x.movs.length?`<b class="sm" style="display:block;margin-top:8px">Gastos y compras imputados</b>${x.movs.sort((a,b)=>(b.o.fecha||'').localeCompare(a.o.fecha||'')).map(({o,kind})=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:8px" data-a="edit" data-c="${kind}" data-id="${o.id}"><span class="sm">${fd(o.fecha)} · ${esc(o.concepto)} <small class="mut">${kind==='compras'?'compra':'movimiento'}</small></span><span class="sm" style="white-space:nowrap">${pill(o.estado)} <b>${money(o.importe,cur)}</b></span></div>`).join('')}`:''}
+  ${!sinImp?`<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn s" data-a="rbitem" data-p="${p.id}" data-r="${esc(x.rubro)}">+ Ítem en este rubro</button></div>`:''}`;
+}
+function rbCards(p,C){
+  const cur=C.cur,open=U.sub.rx,t=C.tot;
+  const bar=s=>`<div class="prog" style="margin:6px 0 2px"><i style="width:${Math.min(100,s.pct)}%;background:${s.cls==='ok'?'var(--ok)':s.cls==='bad'?'var(--bad)':s.cls==='warn'?'#e0a100':'var(--ac)'}"></i></div>`;
+  return `<div class="card" style="margin-bottom:14px;padding:6px 14px">${C.rows.map(x=>{const s=semaf(x.pre,x.com),si=x.rubro==='Sin imputar';return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="cl" data-a="rbopen" data-r="${esc(x.rubro)}"><div class="row"><b style="${si?'font-style:italic':''}">${open===x.rubro?'▾':'▸'} ${esc(x.rubro)}</b><small class="${s.cls==='bad'?'bad-t':s.cls==='warn'?'warn-t':'mut'}">${si?'asignalos abajo':s.txt}</small></div>${si?'':bar(s)}<div class="sm">Comprometido <b class="${s.cls==='bad'?'bad-t':''}">${money(x.com,cur)}</b> de ${money(x.pre,cur)}</div><small class="mut">Ejecutado ${money(x.eje,cur)} · Pagado ${money(x.pag,cur)} · Saldo <span class="${x.pre-x.com<0?'bad-t':''}">${mS(x.pre-x.com,cur)}</span></small></div>${open===x.rubro?`<div style="margin-top:8px">${rbDetail(p,x,cur)}</div>`:''}</div>`}).join('')}
+  <div style="padding:10px 0"><div class="row"><b>TOTAL</b><small class="mut">${semaf(t.pre,t.com).txt}</small></div><div class="sm">Comprometido <b>${money(t.com,cur)}</b> de ${money(t.pre,cur)}</div></div></div>`;
+}
+function sinHTML(p,C){
+  let h='';
+  if(C.sin.length){
+    h+=`<div class="card"><div class="row"><h3>Gastos sin rubro (${C.sin.length})</h3><button class="btn p s" data-a="rbsugall" data-p="${p.id}">Imputar todos los sugeridos</button></div><p class="sm mut" style="margin:4px 0 8px">Elegí el rubro de cada uno. La app te propone uno según el proveedor, el concepto y los ítems del presupuesto.</p>
+    ${C.sin.map(({o,kind})=>{const sg=sugRubro(p.id,o.concepto,o.proveedor||nm('proveedores',o.proveedorId));return `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap"><span class="sm" style="flex:1;min-width:180px">${fd(o.fecha)} · <b>${esc(o.concepto)}</b><br><small class="mut">${money(o.importe,o.moneda)}${sg.r?' · sugerido '+esc(sg.why):''}</small></span><select class="rbsel" data-k="${kind}" data-id="${o.id}" style="max-width:240px">${rbOptions(p.id,sg.r,true)}</select></div>`}).join('')}</div>`;
+  }
+  return h;
+}
+
+/* --- Importador de presupuesto (Excel / CSV / pegado) --- */
+function parseNum(v){
+  if(typeof v==='number')return v;let s=String(v==null?'':v).replace(/[^\d,.\-]/g,'');if(!s)return 0;
+  if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');
+  else if(s.includes(','))s=/,\d{3}$/.test(s)&&s.split(',').length>2?s.replace(/,/g,''):s.replace(',','.');
+  else if((s.match(/\./g)||[]).length>1)s=s.replace(/\./g,'');
+  const n=parseFloat(s);return isNaN(n)?0:n;
+}
+function splitRows(t){
+  const ln=t.split(/\r?\n/).filter(l=>l.trim());if(!ln.length)return [];
+  const d=ln[0].includes('\t')?'\t':(ln[0].split(';').length>=ln[0].split(',').length?';':',');
+  if(d!=='\t')return parseCSV(t).map(r=>r);
+  return ln.map(l=>l.split('\t'));
+}
+function loadXLSX(){return new Promise((ok,ko)=>{if(window.XLSX)return ok();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=ok;sc.onerror=()=>ko(new Error('Para leer Excel hace falta conexión la primera vez'));document.head.appendChild(sc)})}
+function rbMatch(name,code){
+  const L=RB_LIST(),n=normTxt(name).replace(/^[\d.\s\-–]+/,'').trim();
+  const exact=L.find(r=>normTxt(r)===n);if(exact)return exact;
+  const part=L.find(r=>n&&(normTxt(r).includes(n)||n.includes(normTxt(r))));if(part)return part;
+  const num=parseInt(String(code||name).trim());if(num>=1&&num<=22&&!n){const r22=rubros22()[num-1];if(L.includes(r22))return r22}
+  if(!n)return '';
+  const t=n.charAt(0).toUpperCase()+n.slice(1);return t;
+}
+const SKIP_ROW=/^(sub ?total|total|costo directo|costo total|imprevistos|gastos generales|beneficio|iva|incidencia|resumen)/i;
+function parseBudget(aoa){
+  /* encuentra la fila de encabezados */
+  let hi=-1,best=0;
+  for(let i=0;i<Math.min(aoa.length,40);i++){const r=(aoa[i]||[]).map(normTxt);let s=0;if(r.some(c=>c.includes('descrip')))s+=2;if(r.some(c=>/subtotal|importe|total|parcial|monto/.test(c)))s++;if(r.some(c=>/cant/.test(c)))s++;if(r.some(c=>/unit|p\.? ?u/.test(c)))s++;if(r.some(c=>/rubro|capitulo/.test(c)))s++;if(s>best){best=s;hi=i}}
+  if(hi<0||best<3)return null;
+  const H=aoa[hi].map(normTxt),col=re=>H.findIndex(c=>re.test(c));
+  const ix={rubro:col(/rubro|capitulo/),codigo:col(/^(cod|item|n°|nro|n\.|#)/),desc:col(/descrip|concepto|designaci/),uni:col(/^(unid|u\.?$|um$|u\/m)/),cant:col(/^cant/),pu:col(/adoptado/)};
+  if(ix.pu<0)ix.pu=col(/p\.? ?unit|precio unit|unitario|^p\.?u/);
+  ix.imp=col(/subtotal|importe|parcial|^total$|monto/);
+  if(ix.desc<0)return null;
+  const g=(r,k)=>ix[k]>=0?r[ix[k]]:'';
+  const items=[],al=[];let cur='';
+  for(let i=hi+1;i<aoa.length;i++){
+    const r=aoa[i]||[];const d=String(g(r,'desc')||'').trim(),code=String(g(r,'codigo')||'').trim();
+    if(!d&&!code)continue;if(SKIP_ROW.test(d)||SKIP_ROW.test(code))continue;
+    const cant=parseNum(g(r,'cant')),pu=parseNum(g(r,'pu'));let imp=parseNum(g(r,'imp'));
+    const rbCol=String(g(r,'rubro')||'').trim();
+    const isHdr=!rbCol&&!cant&&!pu&&!String(g(r,'uni')||'').trim()&&(/^\d{1,2}$/.test(code)||(d===d.toUpperCase()&&/[A-ZÁÉÍÓÚÑ]/.test(d))||!imp);
+    if(isHdr){cur=rbMatch(d,code)||cur;continue}
+    let rb=rbCol?rbMatch(rbCol,''):cur;
+    if(!rb&&/^\d{1,2}\./.test(code))rb=rbMatch('',code.split('.')[0]);
+    if(cant&&pu){const calc=Math.round(cant*pu*100)/100;if(imp&&Math.abs(calc-imp)>Math.max(1,imp*0.01))al.push(`${code||d.slice(0,30)}: cantidad × precio (${calc.toLocaleString('es-AR')}) no coincide con el importe (${imp.toLocaleString('es-AR')}); se toma el importe`);if(!imp)imp=calc}
+    if(!imp){al.push(`${code||d.slice(0,30)}: sin importe, se carga en $0`)}
+    if(!rb)al.push(`${code||d.slice(0,30)}: sin rubro, queda en “Varios”`);
+    items.push({codigo:code,concepto:d,unidad:String(g(r,'uni')||'').trim(),cantidad:cant,pu,importe:imp,rubro:rb||'Varios'});
+  }
+  return {items,al};
+}
+function rbImport(pid){
+  const p=byId('proyectos',pid);
+  modal(`<h2>Importar presupuesto de costo</h2><p class="sm mut">Subí la planilla de cómputo y presupuesto (Excel o CSV) o pegá las filas copiadas de Excel. Se toman las columnas Rubro, Código, Descripción, Unidad, Cantidad, Precio unitario e Importe/Subtotal; si no hay columna de rubro se usan las filas título (ej. “5 MAMPOSTERÍA”). Antes de guardar vas a ver una vista previa.</p>
+  <input type="file" id="rbf" accept=".xlsx,.xls,.csv,text/csv,text/plain"><div id="rbsh" style="margin-top:8px"></div><textarea class="n" id="rbt" style="margin-top:10px;min-height:110px" placeholder="…o pegá acá las filas copiadas de Excel (con la fila de encabezados)"></textarea>
+  <div class="f" style="margin-top:8px"><div><label>Moneda de los importes</label><select id="rbmon">${S().monedas.map(m=>`<option ${m===(p.moneda||S().principal)?'selected':''}>${m}</option>`).join('')}</select></div><div><label>Fecha de los precios</label><input type="date" id="rbfec" value="${today()}"></div></div>
+  <div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="rbprev" data-p="${pid}">Ver vista previa →</button></div>`,1);
+  window.__rbx=null;
+  $('#rbf').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    if(/\.xlsx?$/i.test(f.name)){try{await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});window.__rbx=wb;
+      const sc=wb.SheetNames.map(n=>{const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});const b=parseBudget(a);return {n,c:b?b.items.length:0}});
+      const pref=sc.filter(x=>x.c).sort((a,b)=>(/presup/i.test(b.n)&&!/cliente/i.test(b.n))-(/presup/i.test(a.n)&&!/cliente/i.test(a.n))||b.c-a.c)[0];
+      $('#rbsh').innerHTML=`<label>Hoja a importar</label><select id="rbsheet">${sc.map(x=>`<option value="${esc(x.n)}" ${pref&&x.n===pref.n?'selected':''}>${esc(x.n)}${x.c?' · '+x.c+' ítems':''}</option>`).join('')}</select>`;$('#rbt').value=''}
+      catch(err){toast(err.message||'No se pudo leer el Excel')}}
+    else{const r=new FileReader();r.onload=()=>{$('#rbt').value=r.result;window.__rbx=null;$('#rbsh').innerHTML=''};r.readAsText(f)}};
+}
+function rbPreview(pid){
+  let aoa;
+  const sh=$('#rbsheet');
+  if(window.__rbx&&sh)aoa=XLSX.utils.sheet_to_json(window.__rbx.Sheets[sh.value],{header:1,raw:true,defval:''});
+  else aoa=splitRows($('#rbt').value||'');
+  const res=aoa&&aoa.length?parseBudget(aoa):null;
+  if(!res||!res.items.length){toast('No encontré ítems: revisá que haya una fila de encabezados con “Descripción” e “Importe” o “Subtotal”');return}
+  const mon=$('#rbmon').value,fec=$('#rbfec').value||today(),p=byId('proyectos',pid);
+  window.__rbp={pid,mon,fec,items:res.items};
+  const R={};res.items.forEach(i=>{(R[i.rubro]=R[i.rubro]||{n:0,t:0});R[i.rubro].n++;R[i.rubro].t+=i.importe});
+  const tot=res.items.reduce((a,i)=>a+i.importe,0),prev=live('presupuestoObra').filter(i=>i.proyectoId===pid).length;
+  modal(`<h2>Vista previa y validación</h2><div class="dl" style="grid-template-columns:repeat(4,1fr)"><div><label>Obra</label><b>${esc(p.nombre)}</b></div><div><label>Rubros</label><b>${Object.keys(R).length}</b></div><div><label>Ítems</label><b>${res.items.length}</b></div><div><label>Total</label><b>${money(tot,mon)}</b></div></div>
+  <div style="max-height:260px;overflow:auto;margin-top:12px"><table><tr><th>Rubro</th><th style="text-align:right">Ítems</th><th style="text-align:right">Importe</th><th style="text-align:right">%</th></tr>${Object.keys(R).sort((a,b)=>rbIdx(a)-rbIdx(b)).map(r=>`<tr><td>${esc(r)}${RB_LIST().includes(r)?'':' <small class="warn-t">(rubro nuevo)</small>'}</td><td style="text-align:right">${R[r].n}</td><td style="text-align:right">${money(R[r].t,mon)}</td><td style="text-align:right">${tot?(R[r].t/tot*100).toFixed(1):0}%</td></tr>`).join('')}</table></div>
+  ${res.al.length?`<details style="margin-top:10px"><summary class="warn-t sm">${res.al.length} aviso(s) para revisar</summary><ul class="sm">${res.al.slice(0,60).map(a=>`<li>${esc(a)}</li>`).join('')}</ul></details>`:'<p class="sm ok-t" style="margin-top:10px">✔ Sin errores ni avisos</p>'}
+  ${prev?`<div class="f" style="margin-top:10px"><div class="full"><label>Esta obra ya tiene ${prev} ítem(s) cargados</label><select id="rbmode"><option value="rep">Reemplazarlos (los actuales van a la papelera)</option><option value="add">Agregar estos a los existentes</option></select></div></div>`:''}
+  <div class="acts"><button class="btn" data-a="rbimp" data-p="${pid}">← Volver</button><button class="btn p" data-a="rbsave">Confirmar y guardar</button></div>`,1);
+}
+function rbSave(){
+  const x=window.__rbp;if(!x)return;const mode=($('#rbmode')||{}).value||'add';
+  if(mode==='rep')D.presupuestoObra.forEach(i=>{if(i.proyectoId===x.pid&&!i.del)i.del=true});
+  const L=S().rubrosObra;x.items.forEach(i=>{if(L&&!L.includes(i.rubro))L.push(i.rubro);D.presupuestoObra.push(Object.assign({id:uid(),proyectoId:x.pid,moneda:x.mon,fechaPrecio:x.fec},i))});
+  persist();closeModal();U.sub.tab='costos';toast(x.items.length+' ítems importados ✔');render();
+}
+function rbTemplate(){
+  const rows=[['Rubro','Código','Descripción','Unidad','Cantidad','Precio unitario','Importe'],['Mampostería','5.1','Mampostería de ladrillo hueco 18x18x33','m2','120','25000',''],['Mampostería','5.2','Tabique de ladrillo hueco 8x18x33','m2','45','19000',''],['Instalación eléctrica','18.1','Instalación eléctrica completa (global)','gl','1','','4500000']];
+  save('plantilla_presupuesto_obra.csv','﻿'+rows.map(r=>r.map(v=>'"'+v+'"').join(';')).join('\n'),'text/csv');
+}
+function rbExport(pid){
+  const p=byId('proyectos',pid),it=live('presupuestoObra').filter(i=>i.proyectoId===pid).sort((a,b)=>rbIdx(a.rubro)-rbIdx(b.rubro)||String(a.codigo||'').localeCompare(String(b.codigo||''),'es',{numeric:true}));
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',n=v=>String(+v||0).replace('.',',');
+  const rows=[['Rubro','Código','Descripción','Unidad','Cantidad','Precio unitario','Importe','Moneda','Fecha precios'].map(q).join(';')].concat(it.map(i=>[q(i.rubro),q(i.codigo),q(i.concepto),q(i.unidad),n(i.cantidad),n(i.pu),n(i.importe),q(i.moneda),q(i.fechaPrecio)].join(';')));
+  save('presupuesto_'+(p.codigo||'obra')+'.csv','﻿'+rows.join('\n'),'text/csv');
+}
+
+Object.assign(A,{
+  rbopen:e=>{U.sub.rx=U.sub.rx===e.r?null:e.r;render()},
+  rbitem:e=>openForm('presupuestoObra',null,Object.assign({proyectoId:e.p,moneda:(byId('proyectos',e.p)||{}).moneda||S().principal},e.r?{rubro:e.r}:{})),
+  rbimp:e=>rbImport(e.p),
+  rbprev:e=>rbPreview(e.p),
+  rbsave:()=>rbSave(),
+  rbtpl:()=>rbTemplate(),
+  rbexp:e=>rbExport(e.p),
+  rbsugall:e=>{let n=0;costos(byId('proyectos',e.p)).sin.forEach(({o})=>{const s=sugRubro(e.p,o.concepto,o.proveedor||nm('proveedores',o.proveedorId));if(s.r){o.rubro=s.r;n++}});if(n){persist();render()}toast(n?n+' gasto(s) imputados ✔':'No hay sugerencias: elegí el rubro de cada uno')}
+});
+document.addEventListener('change',ev=>{const el=ev.target;if(el.classList&&el.classList.contains('rbsel')&&el.value){const o=byId(el.dataset.k,el.dataset.id);if(o){o.rubro=el.value;persist();toast('Imputado a '+el.value+' ✔');render()}}});
+
 const h0=(location.hash||'').slice(1);if(NAV.some(n=>n[0]===h0)||h0==='papelera')U.view=h0;
 render();
 </script>
