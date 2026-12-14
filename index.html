@@ -319,7 +319,7 @@ function pcode(){const y=new Date().getFullYear();const n=D.proyectos.reduce((m,
 DEF.proyectos=()=>({codigo:pcode(),estado:'En Diseño',etapa:0,moneda:S().principal,inicio:today(),entrega:addDays(today(),90),tipologia:S().tipologias[0]});
 
 /* ============ Render base ============ */
-const NAV=[['dashboard','Dashboard','▦'],['clientes','Clientes','☺'],['proyectos','Proyectos','◎'],['tareas','Tareas','☑'],['cronograma','Cronograma','≋'],['agenda','Visitas y Agenda','▤'],['proveedores','Proveedores','⛟'],['compras','Compras y Pedidos','⛁'],['documentos','Documentos','▭'],['finanzas','Finanzas','$'],['reporte','Reporte de obras','≡'],['equipo','Equipo','☻']];
+const NAV=[['dashboard','Dashboard','▦'],['clientes','Clientes','☺'],['proyectos','Proyectos','◎'],['tareas','Tareas','☑'],['cronograma','Cronograma','≋'],['agenda','Visitas y Agenda','▤'],['proveedores','Proveedores','⛟'],['compras','Compras y Pedidos','⛁'],['documentos','Documentos','▭'],['finanzas','Finanzas','$'],['socios','Socios','⇄'],['reporte','Reporte de obras','≡'],['equipo','Equipo','☻']];
 function go(v,sub){if(v==='cronograma'&&U.view!=='cronograma')U.gsl=null;U.view=v;U.sub=sub||{};U.sel=null;try{history.replaceState(null,'','#'+v)}catch(e){}render();try{presPing()}catch(e){}const c=$('.content');if(c)c.scrollTop=0}
 function applyTheme(){document.body.classList.toggle('dark',S().tema==='oscuro');document.documentElement.style.setProperty('--ac',S().acento);document.title=(AW==='nuvo'?'Nuvó':PRIV[AW].n)+' · Gestión de obras';try{const f=document.getElementById('favi');if(f)f.href=AW==='nuvo'?'favicon-32.png':'dp-favicon-32.png'}catch(e){}}
 function notifs(){
@@ -331,13 +331,13 @@ function notifs(){
   return out;
 }
 function render(){
-  ensureD(D);applyTheme();
+  ensureD(D);if(U.view==='socios'&&AW!=='nuvo')U.view='dashboard';applyTheme();
   const s=S(),n=D.reminders?notifs().length:0;
   const logo=s.logo?`<img src="${s.logo}">`:`<img src="${AW==='nuvo'?IMG_NUVO:IMG_DP}" alt="">`;
   $('#app').innerHTML=`
   <aside><div class="brand"><div class="logo${s.logo?'':' iso'}">${logo}</div><div><b>NUVÓ</b><small>${AW==='nuvo'?'| GESTIÓN INTEGRAL DE OBRA':'| '+esc(PRIV[AW].n)+' · PRIVADO'}</small></div></div>
   <div class="wsw"><button data-a="ws" data-w="nuvo" class="${AW==='nuvo'?'on':''}">Nuvó</button><button data-a="ws" data-w="arq" class="${AW==='arq'?'on':''}">🔒 DP</button><button data-a="ws" data-w="ts" class="${AW==='ts'?'on':''}">🔒 TS</button></div>
-  <nav class="nav">${NAV.map(([k,l,i])=>`<button data-a="go" data-v="${k}" class="${U.view===k?'on':''}"><span>${i}</span><span class="t">${l}</span></button>`).join('')}</nav>
+  <nav class="nav">${NAV.filter(navOK).map(([k,l,i])=>`<button data-a="go" data-v="${k}" class="${U.view===k?'on':''}"><span>${i}</span><span class="t">${l}</span></button>`).join('')}</nav>
   <div class="foot"><button data-a="go" data-v="papelera" class="${U.view==='papelera'?'on':''}">🗑 <span class="t">Papelera</span></button><button data-a="settings">⚙ <span class="t">Configuración</span></button>
   <div class="me"><div class="av">${esc(initials(s.titular))}</div><div><b style="color:#fff">${esc(s.titular)}</b><br><span style="color:#8fa0b2">${esc(s.estudio)}</span></div></div></div></aside>
   <div class="main">${mheadHTML()}<div class="top"><div class="sbox"><input id="gs" placeholder="Buscar o pedir algo…" autocomplete="off"><button class="mic" data-a="voz" aria-label="Pedir por voz">🎤</button><div id="sr"></div></div>
@@ -346,7 +346,7 @@ function render(){
    <button class="tb" data-a="notif">🔔 Notificaciones${n?`<span class="badge">${n}</span>`:''}</button>
    <button class="tb" data-a="help">? Instructivo</button></div>
   <div class="content" id="content"></div></div>`;
-  const V={dashboard:vDash,clientes:vClientes,proyectos:vProyectos,tareas:vTareas,cronograma:vCrono,agenda:vAgenda,proveedores:vProv,compras:vCompras,documentos:vDocs,finanzas:vFin,reporte:vReporte,equipo:vEquipo,papelera:vTrash}[U.view];
+  const V={dashboard:vDash,clientes:vClientes,proyectos:vProyectos,tareas:vTareas,cronograma:vCrono,agenda:vAgenda,proveedores:vProv,compras:vCompras,documentos:vDocs,finanzas:vFin,socios:vSocios,reporte:vReporte,equipo:vEquipo,papelera:vTrash}[U.view];
   $('#content').innerHTML=V();ganttScroll();
   bindSearch();paintShell();
 }
@@ -552,7 +552,7 @@ function vProyecto(id){
   if(tab==='visitas')body=`<div class="card"><div class="row"><h2>Visitas y bitácora (${vs.length})</h2><button class="btn p s" data-a="newvis" data-p="${id}">+ Agendar visita</button></div>${vs.map(v=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="visitas" data-id="${v.id}"><div><b>${esc(v.titulo)}</b><br><small class="mut">${fd(v.fecha)} · ${v.hora||''} hs ${esc(v.notas||'')}</small></div>${pill(v.estado)}</div>`).join('')||'<p class="mut">Sin visitas.</p>'}</div>`;
   if(tab==='docs')body=`<div class="card"><div class="row"><h2>Documentación y entregas (${dc.length})</h2><button class="btn p s" data-a="newin" data-c="documentos" data-p="${id}">+ Subir</button></div>${dc.map(d=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="documentos" data-id="${d.id}"><div><b>${esc(d.titulo)}</b><br><small class="mut">${esc(d.categoria||'')} · ${esc(d.rev||'')}</small></div>${pill(d.estado)}</div>`).join('')||'<p class="mut">Sin documentos.</p>'}</div>`;
   if(tab==='compras')body=`<div class="card"><div class="row"><h2>Compras (${cp.length})</h2><button class="btn p s" data-a="newin" data-c="compras" data-p="${id}">+ Nueva compra</button></div>${cp.map(c=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="compras" data-id="${c.id}"><div><b>${esc(c.concepto)}</b><br><small class="mut">${esc(nm('proveedores',c.proveedorId))} · ${fd(c.fecha)}</small></div><div>${pill(c.estado)} <b>${money(c.importe,c.moneda)}</b></div></div>`).join('')||'<p class="mut">Sin compras.</p>'}</div>`;
-  if(tab==='fin')body=finCuentaHTML(p)+`<div class="card"><div class="row"><h2>Finanzas (${mv.length})</h2><button class="btn p s" data-a="newin" data-c="movimientos" data-p="${id}">+ Registrar movimiento</button></div>${mv.map(m=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="movimientos" data-id="${m.id}"><div><b>${esc(m.concepto)}</b><br><small class="mut">${fd(m.fecha)}${m.tipo==='Gasto'?' · '+(m.rubro?esc(m.rubro):'<span class="warn-t">sin rubro</span>'):''} · ${esc(m.comprobante||'')}${m.link?` · <a data-a="nop" href="${esc(m.link)}" target="_blank" rel="noopener">comprobante ↗</a>`:''}${m.adjuntoEstado==='Pendiente'?' · 📎 subiendo a Drive…':''}</small></div><div>${pill(m.estado)} <b class="${m.tipo==='Gasto'?'bad-t':'ok-t'}">${m.tipo==='Gasto'?'−':'+'}${money(m.importe,m.moneda)}</b></div></div>`).join('')||'<p class="mut">Sin movimientos.</p>'}</div>`;
+  if(tab==='fin')body=finCuentaHTML(p)+`<div class="card"><div class="row"><h2>Finanzas (${mv.length})</h2><button class="btn p s" data-a="newin" data-c="movimientos" data-p="${id}">+ Registrar movimiento</button></div>${mv.map(m=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer" data-a="edit" data-c="movimientos" data-id="${m.id}"><div><b>${esc(m.concepto)}</b><br><small class="mut">${fd(m.fecha)}${m.tipo==='Gasto'?' · '+(m.rubro?esc(m.rubro):'<span class="warn-t">sin rubro</span>'):''} · ${esc(m.comprobante||'')}${m.link?` · <a data-a="nop" href="${esc(m.link)}" target="_blank" rel="noopener">comprobante ↗</a>`:''}${m.adjuntoEstado==='Pendiente'?' · 📎 subiendo a Drive…':''}</small></div><div>${pill(m.estado)} <b class="${/Gasto|Retiro/.test(m.tipo)?'bad-t':'ok-t'}">${/Gasto|Retiro/.test(m.tipo)?'−':m.tipo==='Pase entre socios'?'⇄ ':'+'}${money(m.importe,m.moneda)}</b></div></div>`).join('')||'<p class="mut">Sin movimientos.</p>'}</div>`;
   const tabs=[['resumen','Resumen general'],['tareas','Tareas ('+tk.length+')'],['visitas','Visitas y bitácora ('+vs.length+')'],['docs','Documentos ('+dc.length+')'],['compras','Compras ('+cp.length+')'],['fin','Finanzas ('+mv.length+')'],['costos','Costos por rubro'+(CO.sin.length?' ⚠'+CO.sin.length:'')],['contratos','Contratos ('+live('contratos').filter(k=>k.proyectoId===id).length+')']];
   return `<div class="head"><button class="btn" data-a="back">← Volver a Proyectos</button><div class="row" style="gap:8px;flex-wrap:wrap"><select data-a="pstate" data-id="${id}">${OPT.pstate.map(o=>`<option ${p.estado===o?'selected':''}>${o}</option>`).join('')}</select><button class="btn" data-a="gproj" data-id="${id}">Cronograma</button><button class="btn g" data-a="report" data-id="${id}">Reporte para el cliente</button><button class="btn g" data-a="repcli" data-id="${id}">Estado de cuenta (PDF)</button><button class="btn" data-a="cover" data-id="${id}">Portada</button><button class="btn" data-a="edit" data-c="proyectos" data-id="${id}">Editar proyecto</button><button class="btn d" data-a="del" data-c="proyectos" data-id="${id}">Papelera</button></div></div>
   <div class="cover" style="${p.portada?`background-image:url(${p.portada})`:''}"><button class="btn" data-a="cover" data-id="${id}">Cambiar portada</button></div>
@@ -634,7 +634,7 @@ function vFin(){
   `<div class="grid g3" style="margin-bottom:14px"><div class="card"><small class="mut">Honorarios cobrados (${cur})</small><div class="kpi n ok-t" style="font-size:28px;font-weight:600">${money(ft.cob,cur)}</div></div><div class="card"><small class="mut">Facturado / pendiente (${cur})</small><div class="warn-t" style="font-size:28px;font-weight:600">${money(ft.pen,cur)}</div></div><div class="card"><small class="mut">Gastos y asesores (${cur})</small><div class="bad-t" style="font-size:28px;font-weight:600">${money(ft.gas,cur)}</div></div></div>
   <div class="card" style="margin-bottom:14px"><h3>Reparto del período (${cur})</h3><div class="split"><i style="width:${ft.cob/tot*100}%;background:var(--ok)"></i><i style="width:${ft.pen/tot*100}%;background:var(--ac)"></i><i style="width:${ft.gas/tot*100}%;background:var(--bad)"></i></div><small class="mut">● Cobrado ${Math.round(ft.cob/tot*100)}% · ● Pendiente ${Math.round(ft.pen/tot*100)}% · ● Gastos ${Math.round(ft.gas/tot*100)}%</small></div>
   <div class="tools"><input data-a="q" data-k="mv" value="${esc(q)}" placeholder="Buscar por concepto, código de obra, categoría o comprobante…">${selOf('mv_t','Tipo',OPT.mtipo)}${selOf('mv_e','Estado',OPT.mstate)}${perSel('mv')}${ioBtns('movimientos')}</div>
-  <div class="card"><h2>Movimientos en ${cur} (${rows.length})</h2><table><tr><th>Fecha</th><th>Concepto</th><th>Proyecto</th><th>Estado</th><th style="text-align:right">Importe</th><th></th></tr>${rows.map(m=>`<tr class="cl" data-a="edit" data-c="movimientos" data-id="${m.id}"><td>${fd(m.fecha)}</td><td><b>${esc(m.concepto)}</b><br><small class="mut">${esc(m.categoria||'')}${m.rubro?' · '+esc(m.rubro):''} · ${esc(m.comprobante||'')}${m.link?` · <a data-a="nop" href="${esc(m.link)}" target="_blank" rel="noopener">comprobante ↗</a>`:''}${m.adjuntoEstado==='Pendiente'?' · 📎 subiendo a Drive…':''}</small></td><td>${esc(nm('proyectos',m.proyectoId))}</td><td>${pill(m.estado)}</td><td style="text-align:right"><b class="${m.tipo==='Gasto'?'bad-t':'ok-t'}">${m.tipo==='Gasto'?'−':'+'}${money(m.importe,m.moneda)}</b></td><td>${m.tipo==='Ingreso'&&m.estado!=='Finalizado'?`<button class="btn s" data-a="cobrar" data-id="${m.id}">Marcar cobrado</button>`:''}</td></tr>`).join('')||'<tr><td class="mut">Sin movimientos.</td></tr>'}</table></div>`;
+  <div class="card"><h2>Movimientos en ${cur} (${rows.length})</h2><table><tr><th>Fecha</th><th>Concepto</th><th>Proyecto</th><th>Estado</th><th style="text-align:right">Importe</th><th></th></tr>${rows.map(m=>`<tr class="cl" data-a="edit" data-c="movimientos" data-id="${m.id}"><td>${fd(m.fecha)}</td><td><b>${esc(m.concepto)}</b><br><small class="mut">${esc(m.categoria||'')}${m.rubro?' · '+esc(m.rubro):''}${m.socio&&m.socio!=='Caja Nuvó'?' · 👤 '+esc(m.socio):''} · ${esc(m.comprobante||'')}${m.link?` · <a data-a="nop" href="${esc(m.link)}" target="_blank" rel="noopener">comprobante ↗</a>`:''}${m.adjuntoEstado==='Pendiente'?' · 📎 subiendo a Drive…':''}</small></td><td>${esc(nm('proyectos',m.proyectoId))}</td><td>${pill(m.estado)}</td><td style="text-align:right"><b class="${/Gasto|Retiro/.test(m.tipo)?'bad-t':'ok-t'}">${/Gasto|Retiro/.test(m.tipo)?'−':m.tipo==='Pase entre socios'?'⇄ ':'+'}${money(m.importe,m.moneda)}</b></td><td>${m.tipo==='Ingreso'&&m.estado!=='Finalizado'?`<button class="btn s" data-a="cobrar" data-id="${m.id}">Marcar cobrado</button>`:''}</td></tr>`).join('')||'<tr><td class="mut">Sin movimientos.</td></tr>'}</table></div>`;
 }
 function vEquipo(){
   const rows=live('equipo');
@@ -1171,11 +1171,12 @@ function homeCards(){
   const compras=live('compras').filter(c=>c.estado!=='Abonado'&&c.estado!=='En obra / Entregado').length;
   const C=[['proyectos','◎','Obras',act+(act===1?' activa':' activas')],['tareas','☑','Tareas',pend+' pendientes'+(atr?' · '+atr+' atrasadas':'')],['agenda','▤','Visitas y agenda',hoy?hoy+' hoy':'sin visitas hoy'],['finanzas','$','Caja',money(ft.cob,cur)+' cobrado'],['compras','⛁','Compras',compras+' sin cerrar'],['clientes','☺','Clientes',live('clientes').length+' en total'],['documentos','▭','Documentos',live('documentos').length+' cargados'],['reporte','≡','Reporte de obras','estado general']];
   const nuvo=AW==='nuvo';
+  if(nuvo){try{const sc=socCalc(cur,'');C.splice(4,0,['socios','⇄','Socios',socTxt(sc.dif,cur)])}catch(e){}}
   const priv=nuvo?`<div class="spc"><span class="sm mut">Espacios privados</span><button class="btn" data-a="ws" data-w="arq">🔒 DP</button><button class="btn" data-a="ws" data-w="ts">🔒 TS</button></div>`:'';
   return `<div class="hhead"><small>${nuvo?'App de gestión de obras':'Espacio privado'}</small><h1>${nuvo?'Nuvó':esc(PRIV[AW].n)}</h1><p class="sub">${nuvo?'Compartido entre Diego y Tomás. Cada socio tiene su espacio privado.':'Solo vos ves este espacio.'}</p></div>${priv}<div class="hcards">${C.map(([k,i,l,s])=>`<button class="hc" data-a="go" data-v="${k}"><i>${i}</i><b>${l}</b><small>${esc(s)}</small></button>`).join('')}</div>`;
 }
 function moreSheet(){
-  const sec=NAV.filter(n=>!['dashboard','proyectos','tareas','finanzas'].includes(n[0]));
+  const sec=NAV.filter(n=>navOK(n)&&!['dashboard','proyectos','tareas','finanzas'].includes(n[0]));
   const b=(t,attrs,label,ic)=>`<button class="mb" data-a="mx" data-t="${t}" ${attrs}><i>${ic}</i>${label}</button>`;
   modal(`<h2>Más</h2><h3>Secciones</h3><div class="mgrid">${sec.map(([k,l,i])=>b('go',`data-v="${k}"`,l,i)).join('')}${b('go','data-v="papelera"','Papelera','🗑')}</div>
   <h3 style="margin-top:14px">Espacios</h3><div class="mgrid">${b('ws','data-w="nuvo"','Nuvó','◆')}${b('ws','data-w="arq"','DP','🔒')}${b('ws','data-w="ts"','TS','🔒')}</div>
@@ -1226,7 +1227,7 @@ function openQuick(o){
   <div class="full"><label>Concepto</label><input id="qc_con" value="${esc(o.concepto||'')}"></div>
   <div class="full" id="qc_rbw"><label>Rubro de obra</label><select id="qc_rb"></select><small id="qc_rbh" class="mut"></small></div>
   <div><label>Fecha</label><input id="qc_fec" type="date" value="${today()}"></div>
-  <div><label>Comprobante (nº de operación)</label><input id="qc_cmp"></div>
+  <div><label>Comprobante (nº de operación)</label><input id="qc_cmp"></div>${AW==='nuvo'?`<div class="full"><label>¿De quién es la plata? (cobro: dónde entró · gasto: quién pagó)</label><select id="qc_soc"><option value="">Caja Nuvó</option><option>Diego</option><option>Tomás</option></select></div>`:''}
   <div class="full"><label>Comprobante (imagen o PDF)</label><div id="qc_zone" tabindex="0" style="border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;font-size:13px">Pegá acá la captura o foto (Ctrl+V en la compu, o mantené apretado en el celu), arrastrala, o<br><label class="btn s" style="margin-top:8px;display:inline-block">Elegir archivo o sacar foto<input id="qc_file" type="file" accept="image/*,application/pdf" hidden></label></div><div id="qc_prev"></div><div id="qc_ocr" class="sm mut" style="margin-top:6px"></div></div>
   <div class="full"><label>O pegá el enlace de Drive (opcional)</label><input id="qc_lnk"></div></div>
   <div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="qcsave">Guardar</button></div>`);
@@ -1255,6 +1256,7 @@ function qcSave(){
   const prv=(($('#qc_prv')||{}).value||'').trim();
   const rec={id:uid(),concepto:($('#qc_con').value.trim()||(ing?'Pago a cuenta':q.sub))+(!ing&&prv?' · '+prv:''),tipo:q.tipo,fecha:$('#qc_fec').value||today(),proyectoId:pid,clienteId:ing?(p.clienteId||''):'',categoria:ing?(ad?'Pago de adicional':'Pago del cliente'):q.sub,comprobante:$('#qc_cmp').value.trim(),link:$('#qc_lnk').value.trim(),importe:imp,moneda:$('#qc_mon').value,estado:'Finalizado'};
   if(prv&&!ing)rec.proveedor=prv;
+  if(AW==='nuvo'&&$('#qc_soc')&&$('#qc_soc').value)rec.socio=$('#qc_soc').value;
   if(!ing&&$('#qc_rb')&&$('#qc_rb').value)rec.rubro=$('#qc_rb').value;
   D.movimientos.push(rec);
   qcQueue(rec,p);
@@ -1922,6 +1924,89 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 A.ctcert=(e=>{const k=byId('contratos',e.id),cs=ctCerts(k),l=cs[cs.length-1];if(!e.c&&l&&l.estado==='Borrador'){toast('El certificado N°'+l.numero+' está en borrador: terminalo primero');ctCertForm(e.id,l.id);return}ctCertForm(e.id,e.c)});
 const _notifs0=notifs;notifs=function(){const o=_notifs0();live('certificados').filter(c=>c.estado==='Aprobado').forEach(c=>{const k=byId('contratos',c.contratoId);if(k&&!k.del)o.push({k:'proyectos',txt:'Certificado por pagar: '+c.concepto,sub:money(c.neto,c.moneda)})});return o};
 
+
+/* ============ Cuenta de socios Nuvó (Diego – Tomás, 50/50) ============ */
+const SOCIOS=['Diego','Tomás'],SOC_T=['Aporte de socio','Retiro de socio','Pase entre socios'];
+SCH.movimientos.f[1]=['tipo','Tipo','mtipo'];
+SCH.movimientos.f.push(['socio','Socio (de quién es la plata)','socio']);
+const _fieldHTML0=fieldHTML;
+fieldHTML=function(c,f,v){
+  const [k,l,t]=f;
+  if(t==='mtipo'){const o=OPT.mtipo.concat(AW==='nuvo'?SOC_T:[]);if(v&&!o.includes(v))o.push(v);return _fieldHTML0(c,[k,l,'sel',o,f[4]],v)}
+  if(t==='socio'){
+    if(AW!=='nuvo')return `<input type="hidden" id="f_${k}" value="${esc(v||'')}">`;
+    return `<div><label>${l}</label><select id="f_${k}">${[['Caja Nuvó','Caja Nuvó (no es plata de un socio)'],['Diego','Diego'],['Tomás','Tomás']].map(([x,n])=>`<option value="${x}" ${(v||'Caja Nuvó')===x?'selected':''}>${n}</option>`).join('')}</select><small class="mut">Aporte/retiro: quién pone o saca. Gasto: quién lo pagó de su bolsillo. Cobro: en la cuenta de quién entró. Pase: quién le da al otro.</small></div>`;
+  }
+  return _fieldHTML0(c,f,v);
+};
+const navOK=n=>n[0]!=='socios'||AW==='nuvo';
+const otroSocio=s=>s==='Diego'?'Tomás':'Diego';
+/* Efecto de un movimiento en la cuenta de cada socio: puso (+) / sacó (−) */
+function socEfecto(m){
+  const s=m.socio,imp=+m.importe||0,r={};
+  if(!SOCIOS.includes(s)||m.estado!=='Finalizado'||!imp)return null;
+  const add=(who,k)=>{r[who]=r[who]||{};r[who][k]=(r[who][k]||0)+imp};
+  if(m.tipo==='Aporte de socio')add(s,'ap');
+  else if(m.tipo==='Gasto')add(s,'gp');
+  else if(m.tipo==='Pase entre socios'){add(s,'pe');add(otroSocio(s),'pr')}
+  else if(m.tipo==='Retiro de socio')add(s,'re');
+  else if(m.tipo==='Ingreso')add(s,'co');
+  else return null;
+  return r;
+}
+const SOC_ROWS=[['ap','Aportes',1],['gp','Gastos de obra pagados de su bolsillo',1],['pe','Pases entregados al otro socio',1],['re','Retiros',-1],['co','Cobros que entraron a su cuenta',-1],['pr','Pases recibidos del otro socio',-1]];
+function socCalc(cur,pid){
+  const T={Diego:{},Tomás:{}},movs=[];
+  live('movimientos').forEach(m=>{
+    if(m.moneda!==cur)return;
+    if(pid==='_none'?m.proyectoId:pid&&m.proyectoId!==pid)return;
+    const r=socEfecto(m);if(!r)return;movs.push(m);
+    Object.keys(r).forEach(w=>Object.keys(r[w]).forEach(k=>T[w][k]=(T[w][k]||0)+r[w][k]));
+  });
+  const neto=w=>SOC_ROWS.reduce((a,[k,,sg])=>a+sg*(T[w][k]||0),0);
+  const nD=neto('Diego'),nT=neto('Tomás');
+  return {T,movs,nD,nT,dif:(nD-nT)/2};
+}
+function socTxt(dif,cur){
+  if(Math.abs(dif)<1)return 'Están a mano';
+  return (dif>0?'Tomás le debe a Diego ':'Diego le debe a Tomás ')+money(Math.abs(dif),cur);
+}
+function socSug(m){
+  const t=((m.concepto||'')+' '+(m.comprobante||'')).toLowerCase();
+  if(/(cta\.?|cuenta)\s*(de\s*)?nuv/.test(t))return 'Caja Nuvó';
+  if(/tom[aá]s|scoles/.test(t))return 'Tomás';
+  if(/diego|paladino|silvio/.test(t))return 'Diego';
+  return '';
+}
+function vSocios(){
+  const mons=S().monedas,cur=mons.includes(qv('soc_m'))?qv('soc_m'):(mons[0]||S().principal),pid=qv('soc_p');
+  const pj=live('proyectos'),C=socCalc(cur,pid);
+  const scope=pid==='_none'?'Sin obra asignada':pid?nm('proyectos',pid):'Todo Nuvó';
+  const nb=(a,t,ex)=>`<button class="btn ${ex||''} s" data-a="socnew" data-t="${t}">${a}</button>`;
+  let h=head('Cuenta de socios','Lo que puso y sacó cada socio de Nuvó. Reparto 50/50: la diferencia de aportes netos se compensa por mitades.',nb('+ Aporte','Aporte de socio','p')+nb('+ Retiro','Retiro de socio')+nb('+ Pase entre socios','Pase entre socios'));
+  h+=`<div class="tools"><select data-a="q" data-k="soc_p"><option value="">Obra: Todo Nuvó</option><option value="_none" ${pid==='_none'?'selected':''}>Sin obra asignada</option>${pj.map(p=>`<option value="${p.id}" ${pid===p.id?'selected':''}>${esc(p.codigo+' · '+p.nombre)}</option>`).join('')}</select><select data-a="q" data-k="soc_m">${mons.map(m=>`<option ${m===cur?'selected':''}>${m}</option>`).join('')}</select></div>`;
+  const good=Math.abs(C.dif)<1;
+  h+=`<div class="card" style="margin-bottom:14px"><small class="mut">${esc(scope)} · ${cur}</small><div style="font-size:26px;font-weight:600" class="${good?'ok-t':'warn-t'}">${socTxt(C.dif,cur)}</div><small class="mut">Neto aportado: Diego ${money(C.nD,cur)} · Tomás ${money(C.nT,cur)}. Con eso quedan iguales.</small></div>`;
+  h+=`<div class="card" style="margin-bottom:14px"><h3>Detalle por socio</h3><div style="overflow-x:auto"><table><tr><th></th><th style="text-align:right">Diego</th><th style="text-align:right">Tomás</th></tr>${SOC_ROWS.map(([k,l,sg])=>`<tr><td>${sg>0?'＋':'−'} ${l}</td>${SOCIOS.map(w=>`<td style="text-align:right">${C.T[w][k]?money(C.T[w][k],cur):'—'}</td>`).join('')}</tr>`).join('')}<tr><td><b>Neto aportado</b></td><td style="text-align:right"><b>${money(C.nD,cur)}</b></td><td style="text-align:right"><b>${money(C.nT,cur)}</b></td></tr></table></div></div>`;
+  if(!pid){
+    const rows=pj.map(p=>({p,c:socCalc(cur,p.id)})).filter(x=>x.c.movs.length);
+    const sin=socCalc(cur,'_none');
+    h+=`<div class="card" style="margin-bottom:14px"><h3>Por obra</h3>${rows.length||sin.movs.length?`<div style="overflow-x:auto"><table><tr><th>Obra</th><th style="text-align:right">Neto Diego</th><th style="text-align:right">Neto Tomás</th><th>Saldo</th></tr>${rows.map(({p,c})=>`<tr class="cl" data-a="socobra" data-p="${p.id}"><td><b>${esc(p.nombre)}</b><br><small class="mut">${esc(p.codigo||'')}</small></td><td style="text-align:right">${money(c.nD,cur)}</td><td style="text-align:right">${money(c.nT,cur)}</td><td class="sm">${socTxt(c.dif,cur)}</td></tr>`).join('')}${sin.movs.length?`<tr class="cl" data-a="socobra" data-p="_none"><td><i>Sin obra asignada</i></td><td style="text-align:right">${money(sin.nD,cur)}</td><td style="text-align:right">${money(sin.nT,cur)}</td><td class="sm">${socTxt(sin.dif,cur)}</td></tr>`:''}</table></div>`:'<p class="mut sm">Todavía no hay movimientos con socio asignado.</p>'}</div>`;
+  }
+  const mv=C.movs.slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+  h+=`<div class="card" style="margin-bottom:14px"><h3>Movimientos de socios (${mv.length})</h3>${mv.length?`<div style="overflow-x:auto"><table><tr><th>Fecha</th><th>Concepto</th><th>Tipo</th><th>Socio</th><th style="text-align:right">Importe</th></tr>${mv.map(m=>`<tr class="cl" data-a="edit" data-c="movimientos" data-id="${m.id}"><td>${fd(m.fecha)}</td><td><b>${esc(m.concepto)}</b><br><small class="mut">${esc(nm('proyectos',m.proyectoId)||'Sin obra')}</small></td><td class="sm">${esc(m.tipo==='Gasto'?'Gasto pagado':m.tipo==='Ingreso'?'Cobro en su cuenta':m.tipo)}</td><td>${esc(m.tipo==='Pase entre socios'?m.socio+' → '+otroSocio(m.socio):m.socio)}</td><td style="text-align:right"><b>${money(m.importe,m.moneda)}</b></td></tr>`).join('')}</table></div>`:'<p class="mut sm">Sin movimientos.</p>'}</div>`;
+  const rev=live('movimientos').filter(m=>m.moneda===cur&&(m.tipo==='Ingreso'||m.tipo==='Gasto')&&m.estado==='Finalizado'&&!m.socio&&(!pid||(pid==='_none'?!m.proyectoId:m.proyectoId===pid))).map(m=>({m,s:socSug(m)})).filter(x=>x.s);
+  if(rev.length)h+=`<div class="card"><div class="row"><h3>Para revisar (${rev.length})</h3><button class="btn p s" data-a="socallsug">Aplicar todas las sugerencias</button></div><p class="sm mut" style="margin:4px 0 10px">Cobros y gastos cuyo texto nombra a un socio. Confirmá de quién fue la plata; si fue de la caja de Nuvó elegí “Caja Nuvó” y deja de aparecer.</p>${rev.map(({m,s})=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap"><span class="sm" style="flex:1;min-width:180px">${fd(m.fecha)} · <b>${esc(m.concepto)}</b> <small class="mut">(${m.tipo==='Ingreso'?'cobro':'gasto'})</small><br><small class="mut">${esc(m.comprobante||'')} · ${money(m.importe,m.moneda)}</small></span><select class="socsel" data-id="${m.id}" style="max-width:200px"><option value="">Elegir…</option>${['Caja Nuvó','Diego','Tomás'].map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join('')}</select><button class="btn s" data-a="socok" data-id="${m.id}">Confirmar</button></div>`).join('')}</div>`;
+  return h;
+}
+Object.assign(A,{
+  socnew:e=>openForm('movimientos',null,{tipo:e.t,socio:'Diego',estado:'Finalizado',categoria:e.t,proyectoId:(qv('soc_p')&&qv('soc_p')!=='_none')?qv('soc_p'):'',moneda:qv('soc_m')||S().principal}),
+  socobra:e=>{U.q.soc_p=e.p;render()},
+  socok:e=>{const s=document.querySelector('.socsel[data-id="'+e.id+'"]'),m=byId('movimientos',e.id);if(!s||!s.value){toast('Elegí de quién fue la plata');return}m.socio=s.value;persist();toast('Asignado a '+s.value+' ✔');render()},
+  socallsug:()=>{let n=0;document.querySelectorAll('.socsel').forEach(s=>{const m=byId('movimientos',s.dataset.id);if(m&&s.value){m.socio=s.value;n++}});persist();toast(n+' movimientos asignados ✔');render()}
+});
+
+document.addEventListener('change',ev=>{const el=ev.target;if(el.classList&&el.classList.contains('socsel')){const b=document.querySelector('[data-a=socok][data-id="'+el.dataset.id+'"]');if(b)b.classList.add('p')}});
 const h0=(location.hash||'').slice(1);if(NAV.some(n=>n[0]===h0)||h0==='papelera')U.view=h0;
 render();
 </script>
